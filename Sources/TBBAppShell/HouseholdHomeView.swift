@@ -9,6 +9,8 @@ struct HouseholdHomeView<Controls: ToolbarContent>: View {
     let securityControls: () -> Controls
     @State private var shareSession: ShareSheetSession?
     @State private var showingRename = false
+    @State private var showingCreate = false
+    @State private var createName = ""
     @State private var newName = ""
 
     var body: some View {
@@ -20,6 +22,10 @@ struct HouseholdHomeView<Controls: ToolbarContent>: View {
                     }
                 }
                 .accessibilityLabel("Active household budget")
+                Button("Create budget") {
+                    createName = ""
+                    showingCreate = true
+                }
                 if let active = model.activeSpace, active.role == .owner {
                     Button("Rename budget") {
                         newName = active.name
@@ -87,6 +93,32 @@ struct HouseholdHomeView<Controls: ToolbarContent>: View {
             }
         }
         .navigationTitle("Household")
+        .sheet(isPresented: $showingCreate) {
+            NavigationStack {
+                Form {
+                    TextField("Budget name", text: $createName)
+                    Text("The new private budget uses the current budget's currency. You can share or export it after creating it.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    if let error = model.errorMessage {
+                        Text(error).foregroundStyle(.red)
+                    }
+                }
+                .navigationTitle("Create budget")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { model.dismissError(); showingCreate = false }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Create") {
+                            model.dismissError()
+                            if model.createBudgetSpace(name: createName) { showingCreate = false }
+                        }
+                        .disabled(createName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || createName.trimmingCharacters(in: .whitespacesAndNewlines).count > 80)
+                    }
+                }
+            }
+        }
         .alert("Rename budget", isPresented: $showingRename) {
             TextField("Budget name", text: $newName)
             Button("Cancel", role: .cancel) {}
@@ -123,7 +155,7 @@ struct HouseholdHomeView<Controls: ToolbarContent>: View {
 
     private var errorIsPresented: Binding<Bool> {
         .init(
-            get: { model.errorMessage != nil },
+            get: { model.errorMessage != nil && !showingCreate },
             set: { if !$0 { model.dismissError() } }
         )
     }

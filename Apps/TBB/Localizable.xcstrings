@@ -67,6 +67,17 @@
         }
       }
     },
+    "Budget name": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre del presupuesto"
+          }
+        }
+      }
+    },
     "Budget plans": {
       "extractionState": "manual",
       "localizations": {
@@ -177,6 +188,28 @@
         }
       }
     },
+    "Create": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear"
+          }
+        }
+      }
+    },
+    "Create budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear presupuesto"
+          }
+        }
+      }
+    },
     "Create private copy": {
       "extractionState": "manual",
       "localizations": {
@@ -206,6 +239,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cifrar con contraseña"
+          }
+        }
+      }
+    },
+    "Enter a budget name between 1 and 80 characters.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe un nombre de presupuesto de entre 1 y 80 caracteres."
           }
         }
       }
@@ -397,6 +441,17 @@
         }
       }
     },
+    "TBB could not access local budget storage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TBB no pudo acceder al almacenamiento local de presupuestos."
+          }
+        }
+      }
+    },
     "TBB could not complete the operation. Check file access and available storage.": {
       "extractionState": "manual",
       "localizations": {
@@ -404,6 +459,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "TBB no pudo completar la operación. Revisa el acceso al archivo y el espacio disponible."
+          }
+        }
+      }
+    },
+    "TBB could not create this budget.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TBB no pudo crear este presupuesto."
           }
         }
       }
@@ -426,6 +492,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "El formato del respaldo o los datos del presupuesto no son válidos."
+          }
+        }
+      }
+    },
+    "The new private budget uses the current budget's currency. You can share or export it after creating it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nuevo presupuesto privado usa la moneda del presupuesto actual. Puedes compartirlo o exportarlo después de crearlo."
           }
         }
       }

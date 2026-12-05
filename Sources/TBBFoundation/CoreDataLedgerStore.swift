@@ -126,6 +126,15 @@ public final class CoreDataLedgerStore {
         storedSpace(try defaultSpace(baseCurrencyCode: baseCurrencyCode))!
     }
 
+    /// Creates an empty private budget in the selected base currency.
+    public func createPrivateBudget(name: String, baseCurrencyCode: String) throws -> (id: UUID, state: LedgerState) {
+        var state = try LedgerState(baseCurrencyCode: baseCurrencyCode)
+        try state.addCategory(.init(name: "General", kind: .expense))
+        try state.addCategory(.init(name: "Income", kind: .income))
+        let id = try restorePrivateCopy(state, name: name)
+        return (id, state)
+    }
+
     /// Creates an independent private space in a single store transaction.
     /// Call only after archive authentication and explicit restore confirmation.
     public func restorePrivateCopy(_ state: LedgerState, name: String) throws -> UUID {

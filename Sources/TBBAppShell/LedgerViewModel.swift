@@ -141,6 +141,27 @@ final class LedgerViewModel: ObservableObject {
     }
     #endif
 
+    func createBudgetSpace(name: String) -> Bool {
+        guard let store else {
+            errorMessage = "TBB could not access local budget storage."
+            return false
+        }
+        do {
+            let result = try store.createPrivateBudget(name: name, baseCurrencyCode: state.baseCurrencyCode)
+            let created = StoredBudgetSpace(id: result.id, name: name.trimmingCharacters(in: .whitespacesAndNewlines), scope: .privateSpace, role: .owner)
+            spaces.append(created)
+            activeSpace = created
+            state = result.state
+            budgetNotifications.refresh(state: state)
+            return true
+        } catch LedgerPersistenceError.invalidBudgetSpaceName {
+            errorMessage = "Enter a budget name between 1 and 80 characters."
+        } catch {
+            errorMessage = "TBB could not create this budget."
+        }
+        return false
+    }
+
     func selectBudgetSpace(id: UUID) {
         do {
             guard let selected = spaces.first(where: { $0.id == id }) else { return }

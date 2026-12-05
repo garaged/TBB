@@ -28,6 +28,10 @@ After switching branches or pulling updates, close the project in Xcode and run 
 
 The generated app target supports iPhone and iPad. The watchOS companion target is added with the Watch milestone, after the ledger and privacy-safe glance contracts exist.
 
+## Create a budget
+
+Open **Household → Create budget**, enter a name and choose **Create**. The new private budget uses the current budget's currency. Select it in Household to add accounts and transactions, share it, or export it.
+
 ## Back up or recover a budget
 
 On iPhone or iPad, open **Household**, select a budget, then tap **Export selected budget**. TBB exports the data currently available on this device. Save the file in Files, on iCloud Drive or with another document provider. Keep the backup password somewhere you can recover it. You can use a different password from your TBB lock.

@@ -23,6 +23,9 @@ Build the TBB scheme. If Xcode reports a missing `BackupLedgerValidator` or `Bac
 
 ## Acceptance
 
+- In Household, select an existing budget and choose **Create budget**. Create a third budget with a distinct name. Verify it is selected, starts private with the previous budget's currency and default categories, and leaves the original budgets unchanged. Add an account and transaction, select another budget and return, then export and restore the new budget. Verify it remains available after restarting the app.
+- Cancel creation and try an empty or over-80-character name. Verify no additional budget is created. With iCloud configured, check that the new private budget appears on another device using the same Apple Account and that it can be shared with another account.
+
 Open **Household**, use the budget picker, and choose **Export selected budget**. For import use **Household → Restore from a backup → Choose backup file → Preview backup → Create private copy**.
 
 - Save an encrypted file in Files. On a fresh installation with a different Apple Account, download or transfer a local copy, go offline, and restore it. Verify dates, transaction notes, transfers, budget plans and record counts against the source.

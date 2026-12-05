@@ -6,6 +6,7 @@ Allow an owner to privately share selected household budget spaces with invited 
 
 ## Acceptance criteria
 
+- Given a user creates a budget in Household, TBB validates its name, creates an independent private space with the selected budget's base currency and default income and expense categories, and selects it. A failure leaves the current space selected. The owner can share or export the new space using the existing flows.
 - Given a private budget space, when its owner chooses Share, then TBB creates or updates an invite-only CloudKit share for that space only.
 - Given an invited participant accepts on a supported Apple device, when CloudKit finishes importing, then that shared space appears alongside—not merged with—their private spaces.
 - Given a write-enabled participant records, edits, or deletes data while offline, when connectivity returns, then each mutation is synchronized at most once and replaying it does not change the projection.
