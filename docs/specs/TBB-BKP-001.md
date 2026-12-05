@@ -27,7 +27,7 @@ People can export and recover budget data independently of a particular device o
 - Backup encryption password is distinct from device authentication. Reusing a local password is a user choice, not an automatic retrieval of the app-lock secret.
 - A digital signature cannot be assumed to establish archive authenticity without a trustworthy signing-key distribution and recovery design. Unencrypted backups must be labeled unauthenticated; encrypted backups receive password-based authenticity through AEAD.
 - Owners and participants can export the locally readable contents of the selected budget. Removing a participant later cannot revoke an exported file. Restore imports the ledger snapshot and starts a fresh space and mutation history.
-- M5 follow-up: scene cold-start invitation metadata and CloudKit acceptance errors require a separate correction before release; M6 must not claim they are resolved.
+- Household invitation acceptance and CloudKit import refresh behavior are specified in TBB-SHR-001. Two-account device verification remains required.
 
 ### Compatibility fixture inputs
 

@@ -254,11 +254,28 @@ public final class CoreDataLedgerStore {
         return session
     }
 
-    public func accept(_ metadata: CKShare.Metadata) {
-        guard let cloud = container as? NSPersistentCloudKitContainer,
-              let sharedStore else { return }
+    public func accept(_ metadata: CKShare.Metadata) async throws {
+        guard let cloud = container as? NSPersistentCloudKitContainer else {
+            throw LedgerPersistenceError.cloudContainerUnavailable
+        }
+        guard let sharedStore else { throw LedgerPersistenceError.sharingUnavailable }
 
-        cloud.acceptShareInvitations(from: [metadata], into: sharedStore) { _, _ in }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            cloud.acceptShareInvitations(from: [metadata], into: sharedStore) { _, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
+            }
+        }
+    }
+
+    /// Only act on notifications from this store's CloudKit container.
+    public func ownsCloudEvent(from object: Any?) -> Bool {
+        guard let cloud = container as? NSPersistentCloudKitContainer,
+              let source = object as AnyObject? else { return false }
+        return source === cloud
     }
     #endif
 

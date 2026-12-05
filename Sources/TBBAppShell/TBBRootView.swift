@@ -1,4 +1,6 @@
 #if canImport(SwiftUI) && canImport(CommonCrypto) && canImport(Security) && canImport(LocalAuthentication)
+import Combine
+import CoreData
 import SwiftUI
 import TBBFoundation
 
@@ -17,6 +19,11 @@ public struct TBBRootView: View {
             if lockController.state == .locked { lockedView } else { applicationTabs }
         }
         .onChange(of: scenePhase) { _, phase in if phase == .background { lockController.lockForBackground() } }
+        #if canImport(CloudKit)
+        .onReceive(NotificationCenter.default.publisher(for: NSPersistentCloudKitContainer.eventChangedNotification).receive(on: DispatchQueue.main)) { notification in
+            ledgerModel.cloudImportFinished(notification)
+        }
+        #endif
         .onAppear {
             #if canImport(CloudKit)
             HouseholdInvitationRouter.register { metadata in

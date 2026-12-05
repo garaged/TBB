@@ -20,6 +20,9 @@ Allow an owner to privately share selected household budget spaces with invited 
 
 - Given two budget spaces have identical names, the picker distinguishes private, owner-shared, and participant-shared spaces. The owner can rename their space using a nonblank name of at most 80 characters; its shared name is synchronized to participants. Participants cannot rename another owner's space.
 
+- Invitation metadata delivered at scene connection and while the app is running follows the same acceptance path. Acceptance failures are visible and retryable. The budget picker refreshes when the container finishes an import, without assuming acceptance immediately imports its contents.
+- If a selected shared space is removed, the app selects the owner's default private space when refreshing.
+
 ## Data and conflict rules
 
 - A `BudgetSpace` has a stable UUID, display name, owner/participant role, and private/shared scope. Accounts, categories, transactions, budget plans, and audit entries belong to exactly one space. Cross-space references are rejected.

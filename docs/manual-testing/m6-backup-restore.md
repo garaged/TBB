@@ -21,6 +21,14 @@ make project && open TBB.xcodeproj
 
 Build the TBB scheme. If Xcode reports a missing `BackupLedgerValidator` or `BackupPreview`, check **TBBFoundation → Build Phases → Compile Sources** for `BackupLedgerValidator.swift` and `BackupArchive.swift`. Both come from the generated project.
 
+## Sharing a newly created budget
+
+- On the owner device, create a named budget, add a test account and transaction, and invite the other Apple Account. Deliver the invitation through a link or the system share sheet.
+- On the participant device, close TBB completely, open the invitation, accept it, and wait for iCloud import. Check the Household picker for the new budget and its test transaction. Record any acceptance or import message.
+- Repeat with TBB already running and with an additional separate budget. Verify each appears independently and changes sync in both directions.
+- Remove the participant from a shared budget while it is selected on the participant device. After import, verify the app selects the participant's private budget.
+- Test an unavailable iCloud account or network during acceptance. Verify a visible error and reopen the invitation after recovery.
+
 ## Acceptance
 
 - In Household, select an existing budget and choose **Create budget**. Create a third budget with a distinct name. Verify it is selected, starts private with the previous budget's currency and default categories, and leaves the original budgets unchanged. Add an account and transaction, select another budget and return, then export and restore the new budget. Verify it remains available after restarting the app.

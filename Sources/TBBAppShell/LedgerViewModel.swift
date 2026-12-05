@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && canImport(CoreData)
 import Combine
+import CoreData
 import Foundation
 #if canImport(CloudKit)
 import CloudKit
@@ -207,13 +208,46 @@ final class LedgerViewModel: ObservableObject {
     }
 
     func acceptShareInvitation(_ metadata: CKShare.Metadata) {
-        store?.accept(metadata)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+        guard let store else {
+            errorMessage = "TBB could not access local budget storage."
+            return
+        }
+        householdRefreshMessage = "Accepting the invitation…"
+        Task {
             do {
-                try self.refreshSpaces()
+                try await store.accept(metadata)
+                householdRefreshMessage = "Invitation accepted. Waiting for iCloud to import the budget."
+                refreshHouseholdAfterImport()
             } catch {
-                self.errorMessage = "TBB received the household invite but could not refresh shared budgets yet."
+                householdRefreshMessage = nil
+                errorMessage = "TBB could not accept this invitation. Check your iCloud account and connection, then open the invitation again."
             }
+        }
+    }
+
+    func cloudImportFinished(_ notification: Notification) {
+        guard let store, store.ownsCloudEvent(from: notification.object),
+              let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey] as? NSPersistentCloudKitContainer.Event,
+              event.type == .import, event.endDate != nil else { return }
+        guard event.succeeded else {
+            householdRefreshMessage = "iCloud could not import changes. Check your connection and try again."
+            return
+        }
+        refreshHouseholdAfterImport()
+        householdRefreshMessage = "iCloud import completed. Check the budget picker for shared budgets."
+    }
+
+    private func refreshHouseholdAfterImport() {
+        guard let store else { return }
+        do {
+            try store.refreshLocalView()
+            try refreshSpaces()
+            if let activeSpace {
+                state = try store.load(spaceID: activeSpace.id)
+            }
+            budgetNotifications.refresh(state: state)
+        } catch {
+            errorMessage = "TBB could not refresh household budgets. Please try again."
         }
     }
 
@@ -304,7 +338,7 @@ final class LedgerViewModel: ObservableObject {
         guard let store else { return }
         spaces = try store.budgetSpaces(baseCurrencyCode: state.baseCurrencyCode)
         if let activeSpace {
-            self.activeSpace = spaces.first(where: { $0.id == activeSpace.id }) ?? activeSpace
+            self.activeSpace = try spaces.first(where: { $0.id == activeSpace.id }) ?? store.defaultBudgetSpace(baseCurrencyCode: state.baseCurrencyCode)
         } else {
             self.activeSpace = try store.defaultBudgetSpace(baseCurrencyCode: state.baseCurrencyCode)
         }
