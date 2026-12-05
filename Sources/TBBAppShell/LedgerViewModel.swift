@@ -217,7 +217,7 @@ final class LedgerViewModel: ObservableObject {
             do {
                 try await store.accept(metadata)
                 householdRefreshMessage = "Invitation accepted. Waiting for iCloud to import the budget."
-                refreshHouseholdAfterImport()
+                _ = refreshHouseholdAfterImport()
             } catch {
                 householdRefreshMessage = nil
                 errorMessage = "TBB could not accept this invitation. Check your iCloud account and connection, then open the invitation again."
@@ -233,12 +233,14 @@ final class LedgerViewModel: ObservableObject {
             householdRefreshMessage = "iCloud could not import changes. Check your connection and try again."
             return
         }
-        refreshHouseholdAfterImport()
-        householdRefreshMessage = "iCloud import completed. Check the budget picker for shared budgets."
+        if refreshHouseholdAfterImport() {
+            householdRefreshMessage = "iCloud import completed. Check the budget picker for shared budgets."
+        }
     }
 
-    private func refreshHouseholdAfterImport() {
-        guard let store else { return }
+    @discardableResult
+    private func refreshHouseholdAfterImport() -> Bool {
+        guard let store else { return false }
         do {
             try store.refreshLocalView()
             try refreshSpaces()
@@ -246,8 +248,11 @@ final class LedgerViewModel: ObservableObject {
                 state = try store.load(spaceID: activeSpace.id)
             }
             budgetNotifications.refresh(state: state)
+            return true
         } catch {
+            householdRefreshMessage = nil
             errorMessage = "TBB could not refresh household budgets. Please try again."
+            return false
         }
     }
 
