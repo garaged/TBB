@@ -20,12 +20,11 @@ The foundation is a strict-concurrency Swift package plus a reproducible univers
 swift test
 make ci
 brew install xcodegen
-bash scripts/generate-app-icon.sh
-xcodegen generate
+make project
 open TBB.xcodeproj
 ```
 
-The icon is authored as a version-controlled vector and rendered locally into the app-catalog PNG; rerun the icon command after changing `IconSource.svg`.
+After switching branches or pulling updates, close the project in Xcode and run `make project && open TBB.xcodeproj`. Git ignores the generated project, so an older copy can omit newly added Swift files from the build. The command also renders the app icon from `IconSource.svg`.
 
 The generated app target supports iPhone and iPad. The watchOS companion target is added with the Watch milestone, after the ledger and privacy-safe glance contracts exist.
 

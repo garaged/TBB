@@ -12,7 +12,14 @@ git rev-parse HEAD
 
 Compare the full SHA with the PR head before testing. Use disposable test data and retain independent copies.
 
-Run `TBB_EXPECTED_BRANCH=feature/m6-backup-restore make test-evidence` and keep the resulting environment block with the outcomes. Generate the project with XcodeGen after pulling so the new app source and localization catalog are included.
+Close the project in Xcode. Run these commands from the repository root after pulling and keep the environment block with the outcomes.
+
+```bash
+TBB_EXPECTED_BRANCH=feature/m6-backup-restore make test-evidence
+make project && open TBB.xcodeproj
+```
+
+Build the TBB scheme. If Xcode reports a missing `BackupLedgerValidator` or `BackupPreview`, check **TBBFoundation → Build Phases → Compile Sources** for `BackupLedgerValidator.swift` and `BackupArchive.swift`. Both come from the generated project.
 
 ## Acceptance
 
