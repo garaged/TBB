@@ -16,6 +16,8 @@ Compare the full SHA with [PR #8](https://github.com/garaged/TBB/pull/8); stop i
 
 Simulator checks help find problems before physical acceptance; they do not replace it. Pair an iPhone and Apple Watch simulator in Xcode. First run the **TBB** scheme on the iPhone simulator and leave the app open and unlocked. Then select the **TBBWatch** scheme, select the paired Apple Watch simulator as its run destination, and run it separately. The iPhone scheme builds an embedded Watch app, but that build alone has not been verified to install it automatically on the paired simulator. On Watch, tap **Refresh**. If installation or launch fails, preserve the exact Xcode error and the simulator models, OS versions, scheme, and commit SHA.
 
+If refresh does not show a budget, keep the paired iPhone app open and unlocked, tap **Refresh**, and scroll below the button to read the connection status. Allow a few seconds for bounded retries. Record the exact status and whether it changes; do not include financial values. Rebuild and run both the iPhone and Watch apps from the same PR head before retesting, since the connection protocol may change between builds.
+
 ## Physical-device checklist
 
 1. With an unlocked foreground phone, select a private budget containing an account, an expense category, an income category, and budget plans. Refresh on Watch. Verify the selected budget name, update time, budget status and amounts against the iPhone for the same period.
