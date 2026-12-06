@@ -195,11 +195,11 @@ private struct BudgetEntryView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            .navigationTitle(planID == nil ? "New budget" : "Edit budget")
+            .navigationTitle(planID == nil ? String(localized: "New budget") : String(localized: "Edit budget"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(planID == nil ? "Add" : "Update") {
+                    Button(planID == nil ? String(localized: "Add") : String(localized: "Update")) {
                         if let categoryID {
                             onSave(categoryID, cadence, amount, startsAt)
                             dismiss()

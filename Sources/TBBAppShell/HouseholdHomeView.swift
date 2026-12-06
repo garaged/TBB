@@ -33,21 +33,21 @@ struct HouseholdHomeView<Controls: ToolbarContent>: View {
                     }
                 }
                 if let active = model.activeSpace {
-                    Label(active.scope == .shared ? "Shared household budget" : "Private budget", systemImage: active.scope == .shared ? "person.2.fill" : "lock.fill")
+                    Label(active.scope == .shared ? String(localized: "Shared household budget") : String(localized: "Private budget"), systemImage: active.scope == .shared ? "person.2.fill" : "lock.fill")
                         .foregroundStyle(.secondary)
                 }
             }
 
             Section("Sharing") {
                 if let active = model.activeSpace, active.role == .owner {
-                    Button(active.scope == .shared ? "Manage household sharing" : "Share household budget") {
+                    Button(active.scope == .shared ? String(localized: "Manage household sharing") : String(localized: "Share household budget")) {
                         Task {
                             if let session = await model.createOrFetchShareForActiveSpace() {
                                 shareSession = .init(value: session)
                             }
                         }
                     }
-                    .accessibilityLabel(active.scope == .shared ? "Manage household sharing" : "Share household budget")
+                    .accessibilityLabel(active.scope == .shared ? String(localized: "Manage household sharing") : String(localized: "Share household budget"))
                     Text("TBB uses Apple’s private CloudKit sharing. It does not create a TBB account or send your financial data to a TBB server.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

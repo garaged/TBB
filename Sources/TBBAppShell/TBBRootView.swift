@@ -68,7 +68,7 @@ public struct TBBRootView: View {
     private var globalToolbar: some ToolbarContent {
         ToolbarItem(placement: .automatic) {
             Button { privacyMode.toggle() } label: { Image(systemName: privacyMode == .revealed ? "eye" : "eye.slash") }
-                .accessibilityLabel(privacyMode == .revealed ? "Hide monetary amounts" : "Show monetary amounts")
+                .accessibilityLabel(privacyMode == .revealed ? String(localized: "Hide monetary amounts") : String(localized: "Show monetary amounts"))
         }
         ToolbarItem(placement: .automatic) {
             Button { showingSecurity = true } label: { Image(systemName: "lock") }
