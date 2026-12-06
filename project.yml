@@ -7,6 +7,9 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: "T3CCJTUTJ5"
+    CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
 targets:
   TBBFoundation:
     type: framework.static
@@ -15,6 +18,7 @@ targets:
       - path: Sources/TBBFoundation
     settings:
       base:
+        ENABLE_MODULE_VERIFIER: YES
         PRODUCT_BUNDLE_IDENTIFIER: org.garaged.TBBFoundation
         GENERATE_INFOPLIST_FILE: YES
   TBB:
