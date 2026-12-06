@@ -189,6 +189,62 @@ public final class CoreDataLedgerStore {
         try container.viewContext.save()
     }
 
+    /// Stores the capture and its retry receipt as one mutation in one save.
+    /// A receipt remains in the log after the transaction is edited or deleted.
+    public func recordWatchCapture(_ capture: WatchCapture) throws -> WatchCaptureDecision {
+        let context = container.viewContext
+        guard !context.hasChanges else { throw LedgerPersistenceError.unsavedChanges }
+        let space = try managedSpace(id: capture.spaceID)
+        guard let stored = storedSpace(space) else { throw LedgerPersistenceError.unknownBudgetSpace }
+        let domainSpace = BudgetSpace(id: stored.id, name: stored.name, scope: stored.scope, role: stored.role)
+        var canWrite = true
+        #if canImport(CloudKit)
+        if let cloud = container as? NSPersistentCloudKitContainer {
+            canWrite = cloud.canUpdateRecord(forManagedObjectWith: space.objectID)
+        }
+        #endif
+        guard canWrite else { return .notWritable }
+
+        let objects = (space.value(forKey: "mutations") as? Set<NSManagedObject>) ?? []
+        if let receipt = objects.first(where: { ($0.value(forKey: "mutationID") as? UUID) == capture.id }) {
+            guard let data = receipt.value(forKey: "payload") as? Data,
+                  let payload = try? JSONDecoder().decode(BudgetSpaceMutationPayload.self, from: data),
+                  case let .upsertTransaction(transaction) = payload,
+                  transaction.id == capture.id,
+                  transaction.kind == capture.kind, transaction.amount == capture.amount,
+                  transaction.accountID == capture.accountID, transaction.categoryID == capture.categoryID,
+                  transaction.occurredAt == capture.occurredAt,
+                  transaction.counterpartyAccountID == nil, transaction.note.isEmpty else {
+                return .identityConflict
+            }
+            return .alreadyProcessed
+        }
+
+        let current = try projection(for: space).state
+        let decision = WatchCaptureValidator.evaluate(capture, in: domainSpace, state: current,
+                                                       canWrite: true, processedCaptureIDs: [])
+        guard case let .accepted(transaction) = decision else { return decision }
+        let payload = try JSONEncoder().encode(BudgetSpaceMutationPayload.upsertTransaction(transaction))
+        let timestamp = Int64(Date.now.timeIntervalSince1970 * 1_000)
+        let sequence = Int64(space.value(forKey: "logicalClock") as? Int64 ?? 0) + 1
+        let object = NSEntityDescription.insertNewObject(forEntityName: "BudgetMutation", into: context)
+        object.setValue(capture.id, forKey: "mutationID")
+        object.setValue(timestamp + sequence, forKey: "logicalTimestamp")
+        object.setValue(Self.originDeviceID(), forKey: "originDeviceID")
+        object.setValue(payload, forKey: "payload")
+        object.setValue(Date.now, forKey: "createdAt")
+        if let store = space.objectID.persistentStore { context.assign(object, to: store) }
+        object.setValue(space, forKey: "space")
+        space.setValue(sequence, forKey: "logicalClock")
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+        return decision
+    }
+
     public func save(_ state: LedgerState) throws {
         let space = try defaultSpace(baseCurrencyCode: state.baseCurrencyCode)
         try save(state, in: try requiredSpaceID(space))
