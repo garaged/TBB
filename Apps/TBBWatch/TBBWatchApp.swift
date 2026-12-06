@@ -68,7 +68,7 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     private func sendPending() {
-        guard WCSession.default.isReachable, sending.count < 4 else { return }
+        guard WCSession.isSupported(), WCSession.default.isReachable, sending.count < 4 else { return }
         let batch = pending.filter { $0.status == .pending && !sending.contains($0.id) }
             .prefix(4 - sending.count)
         for entry in batch {
