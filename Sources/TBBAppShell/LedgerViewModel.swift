@@ -31,7 +31,7 @@ final class LedgerViewModel: ObservableObject {
         } catch {
             store = nil
             state = try! LedgerState(baseCurrencyCode: "MXN")
-            errorMessage = "TBB could not open local budget storage."
+            errorMessage = String(localized: "TBB could not open local budget storage.")
         }
     }
 
@@ -40,7 +40,7 @@ final class LedgerViewModel: ObservableObject {
             try state.addAccount(.init(name: name, kind: kind, currencyCode: state.baseCurrencyCode, openingBalanceMinorUnits: openingBalanceMinorUnits))
             try persist()
         } catch {
-            errorMessage = "TBB could not add that account. Account names must be unique."
+            errorMessage = String(localized: "TBB could not add that account. Account names must be unique.")
         }
     }
 
@@ -50,7 +50,7 @@ final class LedgerViewModel: ObservableObject {
             try persist()
             budgetNotifications.requestAuthorizationAndRefresh(state: state)
         } catch {
-            errorMessage = "TBB could not add that budget. Choose an expense category with no existing budget for this cadence."
+            errorMessage = String(localized: "TBB could not add that budget. Choose an expense category with no existing budget for this cadence.")
         }
     }
 
@@ -60,7 +60,7 @@ final class LedgerViewModel: ObservableObject {
             try persist()
             budgetNotifications.refresh(state: state)
         } catch {
-            errorMessage = "TBB could not update that budget. Choose an expense category with no existing budget for this cadence."
+            errorMessage = String(localized: "TBB could not update that budget. Choose an expense category with no existing budget for this cadence.")
         }
     }
 
@@ -69,7 +69,7 @@ final class LedgerViewModel: ObservableObject {
             try state.deleteBudget(id: id)
             try persist()
         } catch {
-            errorMessage = "TBB could not delete that budget."
+            errorMessage = String(localized: "TBB could not delete that budget.")
         }
     }
 
@@ -90,7 +90,7 @@ final class LedgerViewModel: ObservableObject {
             try persist()
             budgetNotifications.refresh(state: state)
         } catch {
-            errorMessage = "TBB could not record that transaction. Check the account, category, and amount."
+            errorMessage = String(localized: "TBB could not record that transaction. Check the account, category, and amount.")
         }
     }
 
@@ -109,7 +109,7 @@ final class LedgerViewModel: ObservableObject {
             try persist()
             budgetNotifications.refresh(state: state)
         } catch {
-            errorMessage = "TBB could not update that transaction. Check the account, category, and amount."
+            errorMessage = String(localized: "TBB could not update that transaction. Check the account, category, and amount.")
         }
     }
 
@@ -119,7 +119,7 @@ final class LedgerViewModel: ObservableObject {
             try persist()
             budgetNotifications.refresh(state: state)
         } catch {
-            errorMessage = "TBB could not delete that transaction."
+            errorMessage = String(localized: "TBB could not delete that transaction.")
         }
     }
 
@@ -144,7 +144,7 @@ final class LedgerViewModel: ObservableObject {
 
     func createBudgetSpace(name: String) -> Bool {
         guard let store else {
-            errorMessage = "TBB could not access local budget storage."
+            errorMessage = String(localized: "TBB could not access local budget storage.")
             return false
         }
         do {
@@ -156,9 +156,9 @@ final class LedgerViewModel: ObservableObject {
             budgetNotifications.refresh(state: state)
             return true
         } catch LedgerPersistenceError.invalidBudgetSpaceName {
-            errorMessage = "Enter a budget name between 1 and 80 characters."
+            errorMessage = String(localized: "Enter a budget name between 1 and 80 characters.")
         } catch {
-            errorMessage = "TBB could not create this budget."
+            errorMessage = String(localized: "TBB could not create this budget.")
         }
         return false
     }
@@ -170,7 +170,7 @@ final class LedgerViewModel: ObservableObject {
             activeSpace = selected
             budgetNotifications.refresh(state: state)
         } catch {
-            errorMessage = "TBB could not open that household budget."
+            errorMessage = String(localized: "TBB could not open that household budget.")
         }
     }
 
@@ -181,9 +181,9 @@ final class LedgerViewModel: ObservableObject {
             try refreshSpaces()
             return true
         } catch LedgerPersistenceError.invalidBudgetSpaceName {
-            errorMessage = "Enter a budget name between 1 and 80 characters."
+            errorMessage = String(localized: "Enter a budget name between 1 and 80 characters.")
         } catch {
-            errorMessage = "TBB could not rename this budget."
+            errorMessage = String(localized: "TBB could not rename this budget.")
         }
         return false
     }
@@ -191,7 +191,7 @@ final class LedgerViewModel: ObservableObject {
     #if canImport(CloudKit)
     func createOrFetchShareForActiveSpace() async -> CloudKitShareSession? {
         guard let store, let activeSpace else {
-            errorMessage = "TBB could not prepare household sharing."
+            errorMessage = String(localized: "TBB could not prepare household sharing.")
             return nil
         }
         do {
@@ -209,18 +209,18 @@ final class LedgerViewModel: ObservableObject {
 
     func acceptShareInvitation(_ metadata: CKShare.Metadata) {
         guard let store else {
-            errorMessage = "TBB could not access local budget storage."
+            errorMessage = String(localized: "TBB could not access local budget storage.")
             return
         }
-        householdRefreshMessage = "Accepting the invitation…"
+        householdRefreshMessage = String(localized: "Accepting the invitation…")
         Task {
             do {
                 try await store.accept(metadata)
-                householdRefreshMessage = "Invitation accepted. Waiting for iCloud to import the budget."
+                householdRefreshMessage = String(localized: "Invitation accepted. Waiting for iCloud to import the budget.")
                 _ = refreshHouseholdAfterImport()
             } catch {
                 householdRefreshMessage = nil
-                errorMessage = "TBB could not accept this invitation. Check your iCloud account and connection, then open the invitation again."
+                errorMessage = String(localized: "TBB could not accept this invitation. Check your iCloud account and connection, then open the invitation again.")
             }
         }
     }
@@ -230,11 +230,11 @@ final class LedgerViewModel: ObservableObject {
               let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey] as? NSPersistentCloudKitContainer.Event,
               event.type == .import, event.endDate != nil else { return }
         guard event.succeeded else {
-            householdRefreshMessage = "iCloud could not import changes. Check your connection and try again."
+            householdRefreshMessage = String(localized: "iCloud could not import changes. Check your connection and try again.")
             return
         }
         if refreshHouseholdAfterImport() {
-            householdRefreshMessage = "iCloud import completed. Check the budget picker for shared budgets."
+            householdRefreshMessage = String(localized: "iCloud import completed. Check the budget picker for shared budgets.")
         }
     }
 
@@ -251,7 +251,7 @@ final class LedgerViewModel: ObservableObject {
             return true
         } catch {
             householdRefreshMessage = nil
-            errorMessage = "TBB could not refresh household budgets. Please try again."
+            errorMessage = String(localized: "TBB could not refresh household budgets. Please try again.")
             return false
         }
     }
@@ -259,7 +259,7 @@ final class LedgerViewModel: ObservableObject {
     func refreshHouseholdData() {
         guard let store else {
             householdRefreshMessage = nil
-            errorMessage = "TBB could not access local budget storage."
+            errorMessage = String(localized: "TBB could not access local budget storage.")
             return
         }
         do {
@@ -269,10 +269,10 @@ final class LedgerViewModel: ObservableObject {
                 state = try store.load(spaceID: activeSpace.id)
             }
             budgetNotifications.refresh(state: state)
-            householdRefreshMessage = "Local data refreshed. iCloud sync happens automatically and may take time."
+            householdRefreshMessage = String(localized: "Local data refreshed. iCloud sync happens automatically and may take time.")
         } catch {
             householdRefreshMessage = nil
-            errorMessage = "TBB could not refresh household data. Please try again."
+            errorMessage = String(localized: "TBB could not refresh household data. Please try again.")
         }
     }
     #endif
@@ -282,11 +282,11 @@ final class LedgerViewModel: ObservableObject {
         if let cloudError = error as? CKError {
             switch cloudError.code {
             case .notAuthenticated:
-                return "Sign in to iCloud in Settings, enable iCloud Drive, then close and reopen TBB before sharing."
+                return String(localized: "Sign in to iCloud in Settings, enable iCloud Drive, then close and reopen TBB before sharing.")
             case .accountTemporarilyUnavailable:
-                return "Your iCloud account is not ready for sharing yet. Wait a moment, then try again."
+                return String(localized: "Your iCloud account is not ready for sharing yet. Wait a moment, then try again.")
             case .networkUnavailable, .networkFailure:
-                return "TBB needs an internet connection to start household sharing. Check the connection and try again."
+                return String(localized: "TBB needs an internet connection to start household sharing. Check the connection and try again.")
             default:
                 break
             }
@@ -295,17 +295,17 @@ final class LedgerViewModel: ObservableObject {
         if let persistenceError = error as? LedgerPersistenceError {
             switch persistenceError {
             case .cloudContainerUnavailable:
-                return "TBB started in local-only mode because CloudKit could not load. Reinstall the current build, then check the Xcode console."
+                return String(localized: "TBB started in local-only mode because CloudKit could not load. Reinstall the current build, then check the Xcode console.")
             case .privateCloudStoreUnavailable:
-                return "TBB could not configure its private CloudKit store. Reinstall the current build, then check the Xcode console."
+                return String(localized: "TBB could not configure its private CloudKit store. Reinstall the current build, then check the Xcode console.")
             case .sharingUnavailable:
-                return "iCloud sharing is unavailable in this build. Confirm the CloudKit container is enabled for TBB, then reinstall and try again."
+                return String(localized: "iCloud sharing is unavailable in this build. Confirm the CloudKit container is enabled for TBB, then reinstall and try again.")
             default:
                 break
             }
         }
 
-        return "TBB could not start iCloud sharing. Confirm this device is signed in to iCloud, then try again."
+        return String(localized: "TBB could not start iCloud sharing. Confirm this device is signed in to iCloud, then try again.")
     }
     #endif
 
@@ -314,7 +314,7 @@ final class LedgerViewModel: ObservableObject {
     }
 
     func categoryName(for id: UUID?) -> String {
-        state.categories.first(where: { $0.id == id })?.name ?? "Transfer"
+        state.categories.first(where: { $0.id == id })?.name ?? String(localized: "Transfer")
     }
 
     func dismissError() { errorMessage = nil }
@@ -326,7 +326,7 @@ final class LedgerViewModel: ObservableObject {
             try state.addCategory(.init(name: "Income", kind: .income))
             try persist()
         } catch {
-            errorMessage = "TBB could not prepare default categories."
+            errorMessage = String(localized: "TBB could not prepare default categories.")
         }
     }
 

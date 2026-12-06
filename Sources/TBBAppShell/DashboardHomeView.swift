@@ -2,6 +2,17 @@
 import SwiftUI
 import TBBFoundation
 
+extension DashboardPeriod {
+    var localizedName: String {
+        switch self {
+        case .week: String(localized: "Week")
+        case .month: String(localized: "Month")
+        case .quarter: String(localized: "Quarter")
+        case .year: String(localized: "Year")
+        }
+    }
+}
+
 struct DashboardHomeView: View {
     let privacyMode: PrivacyMode
     @ObservedObject var model: LedgerViewModel
@@ -19,7 +30,7 @@ struct DashboardHomeView: View {
                     set: { navigator = navigator.changingPeriod(to: $0) }
                 )) {
                     ForEach(DashboardPeriod.allCases, id: \.self) {
-                        Text($0.rawValue.capitalized).tag($0)
+                        Text($0.localizedName).tag($0)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -37,7 +48,7 @@ struct DashboardHomeView: View {
                         Label("Previous", systemImage: "chevron.left")
                     }
                     .buttonStyle(.bordered)
-                    .accessibilityLabel("Previous \(navigator.period.rawValue)")
+                    .accessibilityLabel(String(localized: "Previous \(navigator.period.localizedName)"))
 
                     Spacer(minLength: 16)
 
@@ -47,7 +58,7 @@ struct DashboardHomeView: View {
                         Label("Next", systemImage: "chevron.right")
                     }
                     .buttonStyle(.bordered)
-                    .accessibilityLabel("Next \(navigator.period.rawValue)")
+                    .accessibilityLabel(String(localized: "Next \(navigator.period.localizedName)"))
                 }
             }
 
@@ -63,7 +74,7 @@ struct DashboardHomeView: View {
                 } else {
                     ForEach(summary.spendingByCategory.keys.sorted { $0.uuidString < $1.uuidString }, id: \.self) { id in
                         HStack {
-                            Text(model.state.categories.first(where: { $0.id == id })?.name ?? "Uncategorized")
+                            Text(model.state.categories.first(where: { $0.id == id })?.name ?? String(localized: "Uncategorized"))
                             Spacer()
                             Text(display(summary.spendingByCategory[id] ?? 0)).monospacedDigit()
                         }
@@ -83,16 +94,16 @@ struct DashboardHomeView: View {
             let inclusiveEnd = calendar.date(byAdding: .day, value: -1, to: range.endExclusive) ?? range.endExclusive
             let start = formattedDay(range.start)
             let end = formattedDay(inclusiveEnd)
-            return "Week of \(start) – \(end)"
+            return String(localized: "Week of \(start) – \(end)")
         case .month:
             let formatter = DateFormatter()
             formatter.locale = .current
             formatter.timeZone = navigator.timeZone
-            formatter.dateFormat = "LLLL yyyy"
+            formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
             return formatter.string(from: range.start)
         case .quarter:
             let components = calendar.dateComponents([.quarter, .year], from: range.start)
-            return "Q\(components.quarter ?? 1) \(components.year ?? 0)"
+            return "\(String(localized: "Quarter")) \(components.quarter ?? 1) \(components.year ?? 0)"
         case .year:
             let formatter = DateFormatter()
             formatter.locale = .current
@@ -112,11 +123,11 @@ struct DashboardHomeView: View {
         let formatter = DateFormatter()
         formatter.locale = .current
         formatter.timeZone = navigator.timeZone
-        formatter.dateFormat = "MMM d, yyyy"
+        formatter.setLocalizedDateFormatFromTemplate("MMM d yyyy")
         return formatter.string(from: date)
     }
 
-    private func dashboardRow(_ title: String, value: Int64, emphasized: Bool = false) -> some View {
+    private func dashboardRow(_ title: LocalizedStringKey, value: Int64, emphasized: Bool = false) -> some View {
         HStack {
             Text(title).fontWeight(emphasized ? .semibold : .regular)
             Spacer()

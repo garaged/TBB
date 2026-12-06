@@ -34,3 +34,4 @@ jobs:
           test "$type" = org.garaged.tbb.backup
           test "$ext" = tbbbackup
           test -s "$app/es.lproj/Localizable.strings"
+          test -s "$app/es.lproj/InfoPlist.strings"

@@ -14,7 +14,7 @@ struct LedgerHomeView: View {
         List {
             Section {
                 Text(totalBalanceText).font(.system(size: 32, weight: .bold, design: .rounded))
-                    .accessibilityLabel(privacyMode == .concealed ? "Amounts hidden" : totalBalanceText)
+                    .accessibilityLabel(privacyMode == .concealed ? String(localized: "Amounts hidden") : totalBalanceText)
             } header: { Text("Available") }
 
             Section("Accounts") {

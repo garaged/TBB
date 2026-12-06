@@ -137,8 +137,8 @@ struct HouseholdHomeView<Controls: ToolbarContent>: View {
     }
 
     private func spaceDescription(_ space: StoredBudgetSpace) -> String {
-        if space.role == .participant { return "Shared with you" }
-        return space.scope == .shared ? "Shared by you" : "Private"
+        if space.role == .participant { return String(localized: "Shared with you") }
+        return space.scope == .shared ? String(localized: "Shared by you") : String(localized: "Private")
     }
 
     private var selectedSpaceID: Binding<UUID?> {

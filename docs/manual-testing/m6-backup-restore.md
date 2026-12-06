@@ -39,7 +39,8 @@ Open **Household**, use the budget picker, and choose **Export selected budget**
 - Save an encrypted file in Files. On a fresh installation with a different Apple Account, download or transfer a local copy, go offline, and restore it. Verify dates, transaction notes, transfers, budget plans and record counts against the source.
 - In preview, cancel and verify the number of spaces. Repeat and confirm twice with different copy names. Edit one restored copy and verify the other and the source.
 - With a local password configured, background TBB during preview. Verify the lock screen appears on return and that unlocking requires starting a fresh restore.
-- Complete export and restore in Spanish. Check the warning, error, confirmation and success messages with VoiceOver and large text.
+- Set the app language to Spanish (Mexico), rebuild and relaunch. Check Overview, Dashboard, Budgets, Household, Security and backup/restore. Verify period names and dates, status and error messages, VoiceOver labels, local budget alert text and the Face ID permission prompt. Check warning, error, confirmation and success messages with VoiceOver and large text.
+- Switch between English and Spanish and back. Verify account and budget names, amounts, transactions, shared spaces and backup contents are unchanged. Verify other regional Spanish locales and an unsupported language fallback.
 
 - Export an encrypted private budget; restore it offline as a new private space. Verify account, category, transaction, budget, currency, and date parity on iPhone and iPad.
 - Verify wrong password, changed file, truncated file, unsupported version, cancellation, and denied document access leave all existing spaces unchanged.

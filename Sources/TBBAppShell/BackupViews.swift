@@ -81,7 +81,7 @@ struct BackupExportView: View {
             Text("Anyone with this file can read and change your budget.")
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .budgetBackup,
-                      defaultFilename: "TBB Backup") { result in
+                      defaultFilename: String(localized: "TBB Backup")) { result in
             switch result {
             case .success: message = "Backup saved."
             case .failure(let error): message = backupMessage(for: error)

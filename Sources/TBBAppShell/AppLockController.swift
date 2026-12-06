@@ -27,7 +27,7 @@ public final class AppLockController: ObservableObject {
         do {
             isPasswordConfigured = try store.loadPasswordRecord() != nil
         } catch {
-            errorMessage = "TBB could not read its secure lock settings."
+            errorMessage = String(localized: "TBB could not read its secure lock settings.")
         }
     }
 
@@ -38,7 +38,7 @@ public final class AppLockController: ObservableObject {
 
     public func setPassword(_ password: String, confirmation: String) {
         guard password == confirmation else {
-            errorMessage = "The passwords do not match."
+            errorMessage = String(localized: "The passwords do not match.")
             return
         }
 
@@ -49,11 +49,11 @@ public final class AppLockController: ObservableObject {
             isPasswordConfigured = true
             errorMessage = nil
         } catch PasswordValidationError.tooShort {
-            errorMessage = "Choose a password with at least eight characters."
+            errorMessage = String(localized: "Choose a password with at least eight characters.")
         } catch PasswordValidationError.containsLeadingOrTrailingWhitespace {
-            errorMessage = "Passwords cannot begin or end with whitespace."
+            errorMessage = String(localized: "Passwords cannot begin or end with whitespace.")
         } catch {
-            errorMessage = "TBB could not save the local password."
+            errorMessage = String(localized: "TBB could not save the local password.")
         }
     }
 
@@ -64,23 +64,23 @@ public final class AppLockController: ObservableObject {
                 return
             }
             guard try authenticator.verify(password: password, against: record) else {
-                errorMessage = "That password is not correct."
+                errorMessage = String(localized: "That password is not correct.")
                 return
             }
             state = .unlocked
             errorMessage = nil
         } catch {
-            errorMessage = "TBB could not verify the local password."
+            errorMessage = String(localized: "TBB could not verify the local password.")
         }
     }
 
     public func unlockWithDeviceAuthentication() async {
         do {
-            try await biometricClient.authenticate(reason: "Unlock your private budget.")
+            try await biometricClient.authenticate(reason: String(localized: "Unlock your private budget."))
             state = .unlocked
             errorMessage = nil
         } catch {
-            errorMessage = "Device authentication was not available. Use your local password."
+            errorMessage = String(localized: "Device authentication was not available. Use your local password.")
         }
     }
 
@@ -91,7 +91,7 @@ public final class AppLockController: ObservableObject {
             state = .unlocked
             errorMessage = nil
         } catch {
-            errorMessage = "TBB could not remove the local password."
+            errorMessage = String(localized: "TBB could not remove the local password.")
         }
     }
 }
