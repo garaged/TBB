@@ -44,11 +44,11 @@ final class WatchModel: NSObject, ObservableObject {
         sendPending()
     }
 
-    func enqueue(kind: LedgerTransactionKind, amount: Int64, account: UUID, category: UUID) -> Bool {
+    func enqueue(kind: LedgerTransactionKind, amount: Int64, account: UUID, category: UUID, occurredAt: Date) -> Bool {
         guard let snapshot, let store, amount > 0,
               let money = try? Money(minorUnits: amount, currencyCode: snapshot.currencyCode) else { return false }
         let capture = WatchCapture(spaceID: snapshot.spaceID, kind: kind, amount: money,
-                                   accountID: account, categoryID: category, occurredAt: .now)
+                                   accountID: account, categoryID: category, occurredAt: occurredAt)
         do {
             guard try store.enqueue(capture) else { return false }
             pending = store.outbox.entries
@@ -195,6 +195,7 @@ struct WatchCaptureView: View {
     @State private var amount = ""
     @State private var account: UUID?
     @State private var category: UUID?
+    @State private var occurredAt = Date()
 
     var body: some View {
         Group {
@@ -222,9 +223,10 @@ struct WatchCaptureView: View {
                     Text($0.name).tag(Optional($0.id))
                 }
             }
+            DatePicker("Date", selection: $occurredAt, displayedComponents: [.date, .hourAndMinute])
             Button("Save") {
                 if let account, let category, let value = parseMoney(amount, snapshot.currencyCode),
-                   model.enqueue(kind: kind, amount: value, account: account, category: category) { dismiss() }
+                   model.enqueue(kind: kind, amount: value, account: account, category: category, occurredAt: occurredAt) { dismiss() }
             }.disabled(account == nil || category == nil || parseMoney(amount, snapshot.currencyCode) == nil)
         }.privacySensitive()
         }
