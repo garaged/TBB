@@ -115,7 +115,9 @@ struct WatchHome: View {
     var body: some View {
         NavigationStack {
             List {
-                Button(model.concealed ? "Show amounts" : "Hide amounts") { model.concealed.toggle() }
+                Button { model.concealed.toggle() } label: {
+                    if model.concealed { Text("Show amounts") } else { Text("Hide amounts") }
+                }
                 if let snapshot = model.snapshot {
                     Text(snapshot.spaceName).font(.headline)
                     HStack { Text("Updated"); Text(snapshot.generatedAt, style: .relative) }.font(.caption)
@@ -146,11 +148,13 @@ struct WatchHome: View {
                 Section("Pending") {
                     ForEach(model.pending) { entry in
                         VStack(alignment: .leading) {
-                            Text(entry.status == .pending ? "Waiting for iPhone" : "Needs attention")
+                            if entry.status == .pending { Text("Waiting for iPhone") }
+                            else { Text("Needs attention") }
                             Text(model.concealed ? "••••" : formatMoney(entry.capture.amount.minorUnits, entry.capture.amount.currencyCode))
                                 .accessibilityLabel(model.concealed ? Text("Amount hidden") : Text(formatMoney(entry.capture.amount.minorUnits, entry.capture.amount.currencyCode)))
                             Text(entry.capture.occurredAt, style: .date).font(.caption)
                             if entry.status == .needsAttention {
+                                Text("Check the budget and access on iPhone").font(.caption)
                                 Button("Retry") { model.retry(entry.id) }
                                 Button("Discard", role: .destructive) { discardID = entry.id }
                             }

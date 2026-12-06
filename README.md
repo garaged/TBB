@@ -26,7 +26,15 @@ open TBB.xcodeproj
 
 After switching branches or pulling updates, close the project in Xcode and run `make project && open TBB.xcodeproj`. Git ignores the generated project, so an older copy can omit newly added Swift files from the build. The command also renders the app icon from `IconSource.svg`.
 
-The generated app target supports iPhone and iPad. The watchOS companion target is added with the Watch milestone, after the ledger and privacy-safe glance contracts exist.
+The generated project includes the iPhone/iPad app and its watchOS companion. The project command adjusts the generated Watch embed phase for modern Xcode.
+
+## Apple Watch
+
+Open TBB on the paired iPhone, unlock it, select a budget with accounts and categories, and open TBB on the Watch. Tap **Refresh** to load the selected budget and current budget progress. Amounts start hidden; use **Show amounts** when it is safe to reveal them.
+
+Choose **Add transaction** to capture an expense or income. A capture is saved in a protected Watch queue first and remains pending until the iPhone confirms that it has committed the transaction. Open the iPhone app and refresh on the Watch after reconnecting. Rejected captures remain visible under **Needs attention**, where they can be retried or discarded after confirmation. A queued capture retains the budget selected when it was created.
+
+The Watch uses the last snapshot held by the open Watch app to prepare a capture. After the app is backgrounded it clears the snapshot; open the unlocked iPhone app and refresh again. Watch privacy is local to the Watch. This preview does not provide complications or notifications.
 
 ## Versioning and TestFlight
 
