@@ -28,6 +28,12 @@ After switching branches or pulling updates, close the project in Xcode and run 
 
 The generated app target supports iPhone and iPad. The watchOS companion target is added with the Watch milestone, after the ledger and privacy-safe glance contracts exist.
 
+## Versioning and TestFlight
+
+The app version and build number are defined in `project.yml` as `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`. Regenerating the project preserves both values. Increase the build number before uploading another build of the same version. Confirm the next number in App Store Connect, since it may already contain builds uploaded from another checkout.
+
+The first candidate is 0.1.0 (1). TestFlight uses the CloudKit production environment, so sharing requires the production schema to be deployed separately after reviewing the development schema. The deployment is additive and production fields cannot be removed. Apple also asks about encryption export compliance for the password-encrypted backups. See [iCloud setup](docs/icloud-setup.md) and [Apple's export compliance guidance](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
+
 ## Create a budget
 
 Open **Household → Create budget**, enter a name and choose **Create**. The new private budget uses the current budget's currency. Select it in Household to add accounts and transactions, share it, or export it.
