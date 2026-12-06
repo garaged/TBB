@@ -16,8 +16,13 @@ final class WatchModel: NSObject, ObservableObject {
     @Published var error = false
     @Published var concealed = true
     @Published var confirmed = false
+    @Published private(set) var refreshStatus: WatchRefreshStatus = .idle
     private var store: WatchOutboxStore?
     private var sending = Set<UUID>()
+    private var refreshTracker = WatchRefreshTracker()
+    private var active = false
+    private var refreshRetry: Task<Void, Never>?
+    private var refreshTimeout: Task<Void, Never>?
 
     override init() {
         super.init()
@@ -37,12 +42,81 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
+    func setActive(_ value: Bool) {
+        active = value
+        if value {
+            refresh()
+        } else {
+            refreshRetry?.cancel()
+            refreshTimeout?.cancel()
+            refreshTracker.cancel()
+            refreshStatus = refreshTracker.status
+            concealed = true
+            snapshot = nil
+        }
+    }
+
+    func activationCompleted(_ succeeded: Bool) {
+        guard active else { return }
+        if succeeded {
+            refresh()
+        } else {
+            refreshRetry?.cancel()
+            refreshTimeout?.cancel()
+            let id = refreshTracker.begin()
+            _ = refreshTracker.finish(id, status: .activationFailure)
+            refreshStatus = refreshTracker.status
+        }
+    }
+
     func refresh() {
+        refreshRetry?.cancel()
+        performRefresh(attempt: 0)
+    }
+
+    private func performRefresh(attempt: Int) {
+        guard active else { return }
+        refreshTimeout?.cancel()
+        let id = refreshTracker.begin()
+        refreshStatus = refreshTracker.status
         request(.snapshot, completion: { [weak self] reply in
-            guard case let .snapshot(snapshot) = reply else { return }
-            self?.snapshot = snapshot
+            guard let self else { return }
+            let status: WatchRefreshStatus
+            switch reply {
+            case .snapshot: status = .ready
+            case .phoneInactive: status = .phoneInactive
+            case .phoneLocked: status = .phoneLocked
+            case .noBudget: status = .noBudget
+            case .unavailable: status = .phoneUnavailable
+            case .invalidRequest, .receipt: status = .invalidResponse
+            }
+            guard self.finishRefresh(id, status: status, attempt: attempt) else { return }
+            if case let .snapshot(snapshot) = reply { self.snapshot = snapshot }
+        }, failure: { [weak self] status in
+            _ = self?.finishRefresh(id, status: status, attempt: attempt)
         })
+        if refreshStatus == .connecting {
+            refreshTimeout = Task { @MainActor [weak self] in
+                do { try await Task.sleep(nanoseconds: 10_000_000_000) } catch { return }
+                _ = self?.finishRefresh(id, status: .transportFailure, attempt: attempt)
+            }
+        }
         sendPending()
+    }
+
+    @discardableResult
+    private func finishRefresh(_ id: UUID, status: WatchRefreshStatus, attempt: Int) -> Bool {
+        guard refreshTracker.finish(id, status: status) else { return false }
+        refreshTimeout?.cancel()
+        refreshStatus = refreshTracker.status
+        if let delay = WatchRefreshRetryPolicy.delaySeconds(after: status, attempt: attempt) {
+            refreshRetry = Task { @MainActor [weak self] in
+                do { try await Task.sleep(nanoseconds: delay * 1_000_000_000) } catch { return }
+                guard let self, self.active else { return }
+                self.performRefresh(attempt: attempt + 1)
+            }
+        }
+        return true
     }
 
     func enqueue(kind: LedgerTransactionKind, amount: Int64, account: UUID, category: UUID, occurredAt: Date) -> Bool {
@@ -70,7 +144,7 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     private func sendPending() {
-        guard WCSession.isSupported(), WCSession.default.isReachable, sending.count < 4 else { return }
+        guard active, WCSession.isSupported(), WCSession.default.isReachable, sending.count < 4 else { return }
         let batch = pending.filter { $0.status == .pending && !sending.contains($0.id) }
             .prefix(4 - sending.count)
         for entry in batch {
@@ -89,27 +163,35 @@ final class WatchModel: NSObject, ObservableObject {
                     }
                     if receipt.result == .rejected { self.sendPending() }
                 } catch { self.error = true }
-            }, failure: { [weak self] in self?.sending.remove(capture.id) })
+            }, failure: { [weak self] _ in self?.sending.remove(capture.id) })
         }
     }
 
     private func request(_ request: WatchPhoneRequest, completion: @escaping @MainActor @Sendable (WatchPhoneReply) -> Void,
-                         failure: @escaping @MainActor @Sendable () -> Void = {}) {
-        guard WCSession.isSupported(), WCSession.default.isReachable,
-              let data = try? JSONEncoder().encode(request) else { failure(); return }
-        WCSession.default.sendMessage(["payload": data], replyHandler: { message in
+                         failure: @escaping @MainActor @Sendable (WatchRefreshStatus) -> Void = { _ in }) {
+        guard WCSession.isSupported() else { failure(.unsupported); return }
+        let session = WCSession.default
+        guard session.activationState == .activated else {
+            if session.activationState == .notActivated { session.activate() }
+            failure(.activating)
+            return
+        }
+        guard session.isReachable else { failure(.unreachable); return }
+        guard let data = try? JSONEncoder().encode(request) else { failure(.invalidResponse); return }
+        session.sendMessage(["payload": data], replyHandler: { message in
             guard let data = message["payload"] as? Data,
                   let reply = try? JSONDecoder().decode(WatchPhoneReply.self, from: data) else {
-                Task { @MainActor in failure() }; return
+                Task { @MainActor in failure(.invalidResponse) }; return
             }
             Task { @MainActor in completion(reply) }
-        }, errorHandler: { _ in Task { @MainActor in failure() } })
+        }, errorHandler: { _ in Task { @MainActor in failure(.transportFailure) } })
     }
 }
 
 extension WatchModel: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        Task { @MainActor [weak self] in self?.refresh() }
+        let succeeded = activationState == .activated && error == nil
+        Task { @MainActor [weak self] in self?.activationCompleted(succeeded) }
     }
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
         Task { @MainActor [weak self] in self?.refresh() }
@@ -172,14 +254,14 @@ struct WatchHome: View {
                     }
                 }
                 Button("Refresh") { model.refresh() }
+                refreshFeedback
             }
             }
             .privacySensitive()
             .navigationTitle("TBB")
-            .onAppear { model.refresh() }
+            .onAppear { model.setActive(scenePhase == .active) }
             .onChange(of: scenePhase) { _, phase in
-                if phase != .active { model.concealed = true; model.snapshot = nil }
-                else { model.refresh() }
+                model.setActive(phase == .active)
             }
             .alert("Unable to save pending transactions", isPresented: $model.error) { Button("OK") {} }
             .confirmationDialog("Discard pending transaction?", isPresented: Binding(
@@ -191,6 +273,25 @@ struct WatchHome: View {
                 }
                 Button("Cancel", role: .cancel) { discardID = nil }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var refreshFeedback: some View {
+        switch model.refreshStatus {
+        case .idle: EmptyView()
+        case .connecting: ProgressView("Refreshing…")
+        case .activating: Text("Connecting to iPhone…")
+        case .activationFailure: Text("Connection could not start. Try Refresh.")
+        case .unsupported: Text("Watch connection is unavailable.")
+        case .unreachable: Text("iPhone is not reachable. Open TBB on the paired iPhone.")
+        case .phoneInactive: Text("Open TBB on iPhone and try again.")
+        case .phoneLocked: Text("Unlock TBB on iPhone and try again.")
+        case .phoneUnavailable: Text("TBB on iPhone is not ready. Try again.")
+        case .noBudget: Text("No budget is available on iPhone.")
+        case .invalidResponse: Text("Could not read the reply. Update both apps.")
+        case .transportFailure: Text("Connection failed. Try again.")
+        case .ready: Text("Refresh complete")
         }
     }
 }

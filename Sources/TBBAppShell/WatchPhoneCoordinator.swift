@@ -27,9 +27,11 @@ final class WatchPhoneCoordinator: NSObject, ObservableObject {
     func setActive(_ value: Bool) { active = value }
 
     private func respond(to data: Data) -> Data? {
-        guard active, lock?.state == .unlocked, let ledger,
-              let request = try? JSONDecoder().decode(WatchPhoneRequest.self, from: data) else {
-            return try? JSONEncoder().encode(WatchPhoneReply.unavailable)
+        guard active else { return try? JSONEncoder().encode(WatchPhoneReply.phoneInactive) }
+        guard lock?.state == .unlocked else { return try? JSONEncoder().encode(WatchPhoneReply.phoneLocked) }
+        guard let ledger else { return try? JSONEncoder().encode(WatchPhoneReply.unavailable) }
+        guard let request = try? JSONDecoder().decode(WatchPhoneRequest.self, from: data) else {
+            return try? JSONEncoder().encode(WatchPhoneReply.invalidRequest)
         }
         let reply: WatchPhoneReply
         switch request {
@@ -37,11 +39,11 @@ final class WatchPhoneCoordinator: NSObject, ObservableObject {
             if let snapshot = ledger.watchSnapshot() {
                 reply = .snapshot(snapshot)
             } else {
-                reply = .unavailable
+                reply = .noBudget
             }
         case let .capture(request):
             guard request.version == WatchCaptureRequest.currentVersion else {
-                return try? JSONEncoder().encode(WatchPhoneReply.unavailable)
+                return try? JSONEncoder().encode(WatchPhoneReply.invalidRequest)
             }
             let capture = request.capture
             let result = ledger.recordWatchCapture(capture)

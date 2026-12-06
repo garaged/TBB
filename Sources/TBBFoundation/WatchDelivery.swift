@@ -39,6 +39,58 @@ public enum WatchPhoneReply: Codable, Equatable, Sendable {
     case snapshot(WatchSnapshot)
     case receipt(WatchCaptureReceipt)
     case unavailable
+    case phoneInactive
+    case phoneLocked
+    case noBudget
+    case invalidRequest
+}
+
+public enum WatchRefreshStatus: Equatable, Sendable {
+    case idle, connecting, activating, activationFailure, unsupported, unreachable
+    case phoneInactive, phoneLocked, phoneUnavailable, noBudget, invalidResponse, transportFailure, ready
+}
+
+/// Tracks the latest refresh so late replies cannot restore a snapshot after
+/// a newer request or after the Watch view has become inactive.
+public struct WatchRefreshTracker: Sendable {
+    public private(set) var status: WatchRefreshStatus = .idle
+    private var currentID: UUID?
+
+    public init() {}
+
+    public mutating func begin() -> UUID {
+        let id = UUID()
+        currentID = id
+        status = .connecting
+        return id
+    }
+
+    @discardableResult
+    public mutating func finish(_ id: UUID, status: WatchRefreshStatus) -> Bool {
+        guard currentID == id else { return false }
+        currentID = nil
+        self.status = status
+        return true
+    }
+
+    public mutating func cancel() {
+        currentID = nil
+        status = .idle
+    }
+}
+
+public enum WatchRefreshRetryPolicy {
+    /// A short bounded retry handles session activation and reachability races
+    /// without continuously waking either device.
+    public static func delaySeconds(after status: WatchRefreshStatus, attempt: Int) -> UInt64? {
+        guard (0..<3).contains(attempt) else { return nil }
+        switch status {
+        case .activating, .unreachable, .phoneInactive, .phoneUnavailable, .transportFailure:
+            return UInt64(1 << attempt)
+        default:
+            return nil
+        }
+    }
 }
 
 public enum WatchPendingStatus: String, Codable, Equatable, Sendable {
