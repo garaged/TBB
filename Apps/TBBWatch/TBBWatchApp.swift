@@ -111,17 +111,30 @@ extension WatchModel: WCSessionDelegate {
 struct WatchHome: View {
     @ObservedObject var model: WatchModel
     @Environment(\.scenePhase) private var scenePhase
+    @State private var discardID: UUID?
     var body: some View {
         NavigationStack {
             List {
                 Button(model.concealed ? "Show amounts" : "Hide amounts") { model.concealed.toggle() }
                 if let snapshot = model.snapshot {
                     Text(snapshot.spaceName).font(.headline)
+                    HStack { Text("Updated"); Text(snapshot.generatedAt, style: .relative) }.font(.caption)
                     if !snapshot.isFresh(at: .now) { Text("Budget data may be out of date").font(.caption) }
                     if snapshot.budgets.isEmpty { Text("No budgets") }
                     ForEach(snapshot.budgets) { budget in
                         VStack(alignment: .leading) {
                             Text(budget.categoryName)
+                            switch budget.alert {
+                            case "warning": Text("Near limit")
+                            case "exceeded": Text("Limit reached")
+                            default: Text("On track")
+                            }
+                            switch budget.cadence {
+                            case .week: Text("Week").font(.caption)
+                            case .month: Text("Month").font(.caption)
+                            case .quarter: Text("Quarter").font(.caption)
+                            case .year: Text("Year").font(.caption)
+                            }
                             Text(model.concealed ? "••••" : formatMoney(budget.remainingMinorUnits, snapshot.currencyCode))
                                 .accessibilityLabel(model.concealed ? Text("Amount hidden") : Text(formatMoney(budget.remainingMinorUnits, snapshot.currencyCode)))
                         }
@@ -134,9 +147,12 @@ struct WatchHome: View {
                     ForEach(model.pending) { entry in
                         VStack(alignment: .leading) {
                             Text(entry.status == .pending ? "Waiting for iPhone" : "Needs attention")
+                            Text(model.concealed ? "••••" : formatMoney(entry.capture.amount.minorUnits, entry.capture.amount.currencyCode))
+                                .accessibilityLabel(model.concealed ? Text("Amount hidden") : Text(formatMoney(entry.capture.amount.minorUnits, entry.capture.amount.currencyCode)))
+                            Text(entry.capture.occurredAt, style: .date).font(.caption)
                             if entry.status == .needsAttention {
                                 Button("Retry") { model.retry(entry.id) }
-                                Button("Discard", role: .destructive) { model.discard(entry.id) }
+                                Button("Discard", role: .destructive) { discardID = entry.id }
                             }
                         }
                     }
@@ -151,6 +167,15 @@ struct WatchHome: View {
                 else { model.refresh() }
             }
             .alert("Unable to save pending transactions", isPresented: $model.error) { Button("OK") {} }
+            .confirmationDialog("Discard pending transaction?", isPresented: Binding(
+                get: { discardID != nil }, set: { if !$0 { discardID = nil } }
+            )) {
+                Button("Discard", role: .destructive) {
+                    if let discardID { model.discard(discardID) }
+                    discardID = nil
+                }
+                Button("Cancel", role: .cancel) { discardID = nil }
+            }
         }
     }
 }

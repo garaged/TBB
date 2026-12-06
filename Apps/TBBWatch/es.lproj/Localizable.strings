@@ -1,6 +1,14 @@
 "Show amounts" = "Mostrar importes";
 "Hide amounts" = "Ocultar importes";
 "Budget data may be out of date" = "Los datos pueden estar desactualizados";
+"Updated" = "Actualizado";
+"Near limit" = "Cerca del límite";
+"Limit reached" = "Límite alcanzado";
+"On track" = "Dentro del presupuesto";
+"Week" = "Semana";
+"Month" = "Mes";
+"Quarter" = "Trimestre";
+"Year" = "Año";
 "No budgets" = "Sin presupuestos";
 "Amount hidden" = "Importe oculto";
 "Add transaction" = "Agregar movimiento";
@@ -10,6 +18,8 @@
 "Needs attention" = "Requiere atención";
 "Retry" = "Reintentar";
 "Discard" = "Descartar";
+"Discard pending transaction?" = "¿Descartar el movimiento pendiente?";
+"Cancel" = "Cancelar";
 "Refresh" = "Actualizar";
 "Unable to save pending transactions" = "No se pudieron guardar los movimientos pendientes";
 "OK" = "Aceptar";
