@@ -68,8 +68,10 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     private func sendPending() {
-        guard WCSession.default.isReachable else { return }
-        for entry in pending where entry.status == .pending && !sending.contains(entry.id) {
+        guard WCSession.default.isReachable, sending.count < 4 else { return }
+        let batch = pending.filter { $0.status == .pending && !sending.contains($0.id) }
+            .prefix(4 - sending.count)
+        for entry in batch {
             sending.insert(entry.id)
             let capture = entry.capture
             request(.capture(.init(capture: capture)), completion: { [weak self] reply in
@@ -77,9 +79,10 @@ final class WatchModel: NSObject, ObservableObject {
                 self.sending.remove(capture.id)
                 guard case let .receipt(receipt) = reply else { return }
                 do {
-                    _ = try self.store?.apply(receipt)
-                    self.pending = self.store?.outbox.entries ?? []
+                    guard let store = self.store, try store.apply(receipt) else { return }
+                    self.pending = store.outbox.entries
                     if receipt.result == .committed { self.refresh() }
+                    if receipt.result == .rejected { self.sendPending() }
                 } catch { self.error = true }
             }, failure: { [weak self] in self?.sending.remove(capture.id) })
         }
@@ -195,7 +198,10 @@ struct WatchCaptureView: View {
 
     var body: some View {
         Group {
-        if model.concealed {
+        if model.snapshot?.spaceID != snapshot.spaceID {
+            Text("Open TBB on iPhone to refresh")
+            Button("Refresh") { model.refresh() }
+        } else if model.concealed {
             Button("Show amounts") { model.concealed = false }
         } else {
         Form {
