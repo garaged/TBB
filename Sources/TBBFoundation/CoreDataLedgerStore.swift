@@ -220,6 +220,24 @@ public final class CoreDataLedgerStore {
             return .alreadyProcessed
         }
 
+        // A prior phone or household transaction can have been deleted, so
+        // its identity may no longer occur in the current projection. Never
+        // acknowledge a capture that the projector would ignore as a tombstone.
+        for object in objects {
+            guard let data = object.value(forKey: "payload") as? Data,
+                  let payload = try? JSONDecoder().decode(BudgetSpaceMutationPayload.self, from: data) else {
+                throw LedgerPersistenceError.unreadableSnapshot
+            }
+            switch payload {
+            case let .upsertTransaction(transaction) where transaction.id == capture.id:
+                return .identityConflict
+            case let .deleteTransaction(id) where id == capture.id:
+                return .identityConflict
+            default:
+                break
+            }
+        }
+
         let current = try projection(for: space).state
         let decision = WatchCaptureValidator.evaluate(capture, in: domainSpace, state: current,
                                                        canWrite: true, processedCaptureIDs: [])

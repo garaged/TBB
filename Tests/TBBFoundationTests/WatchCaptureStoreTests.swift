@@ -54,4 +54,24 @@ import Testing
         accountID: capture.accountID, categoryID: capture.categoryID, occurredAt: capture.occurredAt)
     #expect(throws: LedgerPersistenceError.unknownBudgetSpace) { try store.recordWatchCapture(foreign) }
 }
+
+@Test @MainActor func watchCaptureCannotReuseADeletedPhoneTransactionIdentity() throws {
+    let store = try CoreDataLedgerStore(inMemory: true)
+    let space = try store.defaultBudgetSpace(baseCurrencyCode: "MXN")
+    let account = try LedgerAccount(name: "Cash", kind: .cash, currencyCode: "MXN")
+    let category = LedgerCategory(name: "Food", kind: .expense)
+    let id = UUID()
+    let amount = try Money(minorUnits: 10, currencyCode: "MXN")
+    let transaction = LedgerTransaction(id: id, kind: .expense, amount: amount, accountID: account.id,
+                                        categoryID: category.id, occurredAt: .now)
+    var state = try LedgerState(baseCurrencyCode: "MXN", accounts: [account], categories: [category],
+                                transactions: [transaction])
+    try store.save(state, in: space.id)
+    try state.deleteTransaction(id: id)
+    try store.save(state, in: space.id)
+    let capture = WatchCapture(id: id, spaceID: space.id, kind: .expense, amount: amount,
+                               accountID: account.id, categoryID: category.id, occurredAt: transaction.occurredAt)
+    #expect(try store.recordWatchCapture(capture) == .identityConflict)
+    #expect(try store.load(spaceID: space.id).transactions.isEmpty)
+}
 #endif
