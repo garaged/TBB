@@ -35,3 +35,5 @@ Focused transaction capture, today’s budget status, privacy-first glance behav
 ## M8 — Release hardening
 
 Performance, accessibility, localization, migrations/rollback, SBOM/provenance, clean-device acceptance.
+
+Prepare the TestFlight candidate after the planned implementation milestones. Verify release version and build, signing and App Store Connect metadata. Review the CloudKit development schema and plan the production deployment, noting that production schema changes cannot be removed. Complete Apple's encryption export-compliance process for password-encrypted backups. Validate the candidate on physical devices, including two-account production sharing and backup/restore. Upload the candidate to TestFlight and complete the required beta review for external testing when the owner is ready.

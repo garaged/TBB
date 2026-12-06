@@ -53,4 +53,6 @@ Record branch, full SHA, device/OS, account role, network state, archive mode, a
 
 ## Results
 
-Manual device results are pending. Record each case separately at the tested PR head. Use a synthetic budget and omit passwords, financial content, account addresses and share URLs from evidence.
+Max reported that the M6 manual tests passed on iPhone and iPad simulators signed into different Apple Accounts. The recorded checkout was `c584d76c796c97231094b724eac42cb11b667b39` with the reviewed localization catalog diff applied, subsequently committed as `818655223efa5c69bdd560d786ed3265a94ab6bf`. A newly created shared budget opened when the invitation was tapped from Notes on the receiving simulator.
+
+Max later reported that all language checks passed after the translation review. The precise tested SHA and individual outcomes were not supplied. The simulator results do not establish physical-device acceptance. Physical-device and TestFlight validation is planned in M8.
