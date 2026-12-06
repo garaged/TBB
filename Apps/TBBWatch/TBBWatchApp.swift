@@ -117,6 +117,7 @@ struct WatchHome: View {
     @State private var discardID: UUID?
     var body: some View {
         NavigationStack {
+            TimelineView(.periodic(from: .now, by: 30)) { timeline in
             List {
                 Button { model.concealed.toggle() } label: {
                     if model.concealed { Text("Show amounts") } else { Text("Hide amounts") }
@@ -124,7 +125,7 @@ struct WatchHome: View {
                 if let snapshot = model.snapshot {
                     Text(snapshot.spaceName).font(.headline)
                     HStack { Text("Updated"); Text(snapshot.generatedAt, style: .relative) }.font(.caption)
-                    if !snapshot.isFresh(at: .now) { Text("Budget data may be out of date").font(.caption) }
+                    if !snapshot.isFresh(at: timeline.date) { Text("Budget data may be out of date").font(.caption) }
                     if snapshot.budgets.isEmpty { Text("No budgets") }
                     ForEach(snapshot.budgets) { budget in
                         VStack(alignment: .leading) {
@@ -165,6 +166,7 @@ struct WatchHome: View {
                     }
                 }
                 Button("Refresh") { model.refresh() }
+            }
             }
             .privacySensitive()
             .navigationTitle("TBB")
