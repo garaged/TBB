@@ -30,6 +30,17 @@ public struct WatchCaptureReceipt: Codable, Equatable, Sendable {
     }
 }
 
+public enum WatchPhoneRequest: Codable, Equatable, Sendable {
+    case snapshot
+    case capture(WatchCaptureRequest)
+}
+
+public enum WatchPhoneReply: Codable, Equatable, Sendable {
+    case snapshot(WatchSnapshot)
+    case receipt(WatchCaptureReceipt)
+    case unavailable
+}
+
 public enum WatchPendingStatus: String, Codable, Equatable, Sendable {
     case pending
     case needsAttention

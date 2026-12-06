@@ -18,6 +18,32 @@ final class LedgerViewModel: ObservableObject {
     private var store: CoreDataLedgerStore?
     private let budgetNotifications = BudgetNotificationCoordinator()
 
+    func watchSnapshot() -> WatchSnapshot? {
+        guard let activeSpace else { return nil }
+        let space = BudgetSpace(id: activeSpace.id, name: activeSpace.name, scope: activeSpace.scope, role: activeSpace.role)
+        return WatchSnapshot.make(space: space, state: state, now: .now)
+    }
+
+    func recordWatchCapture(_ capture: WatchCapture) -> WatchDeliveryResult {
+        guard let store else { return .retryLater }
+        do {
+            switch try store.recordWatchCapture(capture) {
+            case .accepted, .alreadyProcessed:
+                if activeSpace?.id == capture.spaceID {
+                    state = try store.load(spaceID: capture.spaceID)
+                    budgetNotifications.refresh(state: state)
+                }
+                return .committed
+            case .wrongSpace, .notWritable, .invalid, .identityConflict:
+                return .rejected
+            }
+        } catch LedgerPersistenceError.unknownBudgetSpace {
+            return .rejected
+        } catch {
+            return .retryLater
+        }
+    }
+
     init() {
         do {
             let persistentStore = try CoreDataLedgerStore()
