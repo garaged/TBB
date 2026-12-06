@@ -23,7 +23,7 @@ struct BudgetHomeView: View {
         List {
             Section {
                 Picker("Budget cadence", selection: $cadence) {
-                    ForEach(BudgetCadence.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                    ForEach(BudgetCadence.allCases, id: \.self) { Text($0.dashboardPeriod.localizedName).tag($0) }
                 }
                 .pickerStyle(.segmented)
 
@@ -36,7 +36,7 @@ struct BudgetHomeView: View {
                     Button { anchor = navigator.moving(by: 1).anchor } label: { Label("Next", systemImage: "chevron.right") }
                         .buttonStyle(.bordered)
                 }
-                Text("Full category balances carry into the next \(cadence.rawValue).")
+                Text("Full category balances carry into the next \(cadence.dashboardPeriod.localizedName).")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -99,13 +99,13 @@ struct BudgetHomeView: View {
         case .week:
             let calendar = Calendar.autoupdatingCurrent
             let end = calendar.date(byAdding: .day, value: -1, to: navigator.range.endExclusive) ?? navigator.range.endExclusive
-            formatter.dateFormat = "MMM d"
+            formatter.setLocalizedDateFormatFromTemplate("MMM d")
             return "\(formatter.string(from: navigator.range.start)) – \(formatter.string(from: end))"
         case .month:
-            formatter.dateFormat = "LLLL yyyy"
+            formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
         case .quarter:
             let components = Calendar.autoupdatingCurrent.dateComponents([.quarter, .year], from: navigator.range.start)
-            return "Q\(components.quarter ?? 1) \(components.year ?? 0)"
+            return "\(String(localized: "Quarter")) \(components.quarter ?? 1) \(components.year ?? 0)"
         case .year:
             formatter.dateFormat = "yyyy"
         }
@@ -138,9 +138,9 @@ struct BudgetHomeView: View {
 
     private func statusLabel(_ status: BudgetAlertState) -> String {
         switch status {
-        case .onTrack: "On track"
-        case .warning: "Nearly spent"
-        case .exceeded: "Exceeded"
+        case .onTrack: String(localized: "On track")
+        case .warning: String(localized: "Nearly spent")
+        case .exceeded: String(localized: "Exceeded")
         }
     }
 
@@ -183,7 +183,7 @@ private struct BudgetEntryView: View {
                     ForEach(state.categories.filter { $0.kind == .expense }) { Text($0.name).tag(Optional($0.id)) }
                 }
                 Picker("Cadence", selection: $cadence) {
-                    ForEach(BudgetCadence.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                    ForEach(BudgetCadence.allCases, id: \.self) { Text($0.dashboardPeriod.localizedName).tag($0) }
                 }
                 if planID != nil && privacyMode == .concealed {
                     SecureField("Planned amount", text: $amount).accessibilityLabel("Planned amount hidden")
@@ -195,11 +195,11 @@ private struct BudgetEntryView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            .navigationTitle(planID == nil ? "New budget" : "Edit budget")
+            .navigationTitle(planID == nil ? String(localized: "New budget") : String(localized: "Edit budget"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(planID == nil ? "Add" : "Update") {
+                    Button(planID == nil ? String(localized: "Add") : String(localized: "Update")) {
                         if let categoryID {
                             onSave(categoryID, cadence, amount, startsAt)
                             dismiss()

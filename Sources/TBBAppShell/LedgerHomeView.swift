@@ -14,7 +14,7 @@ struct LedgerHomeView: View {
         List {
             Section {
                 Text(totalBalanceText).font(.system(size: 32, weight: .bold, design: .rounded))
-                    .accessibilityLabel(privacyMode == .concealed ? "Amounts hidden" : totalBalanceText)
+                    .accessibilityLabel(privacyMode == .concealed ? String(localized: "Amounts hidden") : totalBalanceText)
             } header: { Text("Available") }
 
             Section("Accounts") {
@@ -214,10 +214,10 @@ private struct TransactionEntryView: View {
                     Picker("Category", selection: $categoryID) { Text("Select category").tag(UUID?.none); ForEach(state.categories.filter { $0.kind == (kind == .expense ? .expense : .income) }) { Text($0.name).tag(Optional($0.id)) } }
                 }
                 TextField("Note (optional)", text: $note)
-            }.navigationTitle(transactionID == nil ? "New transaction" : "Edit transaction").toolbar {
+            }.navigationTitle(transactionID == nil ? String(localized: "New transaction") : String(localized: "Edit transaction")).toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(transactionID == nil ? "Save" : "Update") {
+                    Button(transactionID == nil ? String(localized: "Save") : String(localized: "Update")) {
                         if let accountID {
                             onSave(kind, amount, accountID, categoryID, destinationID, occurredAt, note)
                             dismiss()

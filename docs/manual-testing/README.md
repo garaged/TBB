@@ -9,6 +9,7 @@ Every TBB manual acceptance document follows this protocol before any product ch
 3. Fast-forward that branch only.
 4. Record the tested short and full commit SHA.
 5. Compare the full SHA with the PR head SHA in GitHub. Stop if they differ.
+6. Close the project in Xcode and run `make project && open TBB.xcodeproj` from the repository root to refresh build targets and resources for that checkout.
 
 For PR #3, the branch is `feature/m2-ledger`. Use HTTPS for the repository remote:
 

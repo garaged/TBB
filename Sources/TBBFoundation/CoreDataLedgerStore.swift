@@ -126,6 +126,56 @@ public final class CoreDataLedgerStore {
         storedSpace(try defaultSpace(baseCurrencyCode: baseCurrencyCode))!
     }
 
+    /// Creates an empty private budget in the selected base currency.
+    public func createPrivateBudget(name: String, baseCurrencyCode: String) throws -> (id: UUID, state: LedgerState) {
+        var state = try LedgerState(baseCurrencyCode: baseCurrencyCode)
+        try state.addCategory(.init(name: "General", kind: .expense))
+        try state.addCategory(.init(name: "Income", kind: .income))
+        let id = try restorePrivateCopy(state, name: name)
+        return (id, state)
+    }
+
+    /// Creates an independent private space in a single store transaction.
+    /// Call only after archive authentication and explicit restore confirmation.
+    public func restorePrivateCopy(_ state: LedgerState, name: String) throws -> UUID {
+        let validated = try BackupLedgerValidator.validate(state)
+        return try insertPrivateCopy(JSONEncoder().encode(validated), name: name)
+    }
+
+    #if canImport(CryptoKit) && canImport(CommonCrypto) && canImport(Security)
+    public func restorePrivateCopy(_ preview: BackupPreview, name: String) throws -> UUID {
+        try insertPrivateCopy(preview.storePayload, name: name)
+    }
+    #endif
+
+    func insertPrivateCopy(_ payload: Data, name: String,
+                           save: @Sendable (NSManagedObjectContext) throws -> Void = { try $0.save() }) throws -> UUID {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 80 else {
+            throw LedgerPersistenceError.invalidBudgetSpaceName
+        }
+        guard let privateStore else { throw LedgerPersistenceError.privateCloudStoreUnavailable }
+        let id = UUID()
+        let context = container.newBackgroundContext()
+        try context.performAndWait {
+            let space = NSEntityDescription.insertNewObject(forEntityName: "BudgetSpace", into: context)
+            context.assign(space, to: privateStore)
+            space.setValue(id, forKey: "spaceID")
+            space.setValue(trimmed, forKey: "name")
+            space.setValue(BudgetSpaceScope.privateSpace.rawValue, forKey: "scope")
+            space.setValue(payload, forKey: "initialState")
+            space.setValue(Int64(0), forKey: "logicalClock")
+            space.setValue(Date.now, forKey: "createdAt")
+            do {
+                try save(context)
+            } catch {
+                context.rollback()
+                throw error
+            }
+        }
+        return id
+    }
+
     public func renameBudgetSpace(id: UUID, to name: String) throws {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.count <= 80 else {
@@ -204,17 +254,35 @@ public final class CoreDataLedgerStore {
         return session
     }
 
-    public func accept(_ metadata: CKShare.Metadata) {
-        guard let cloud = container as? NSPersistentCloudKitContainer,
-              let sharedStore else { return }
+    public func accept(_ metadata: CKShare.Metadata) async throws {
+        guard let cloud = container as? NSPersistentCloudKitContainer else {
+            throw LedgerPersistenceError.cloudContainerUnavailable
+        }
+        guard let sharedStore else { throw LedgerPersistenceError.sharingUnavailable }
 
-        cloud.acceptShareInvitations(from: [metadata], into: sharedStore) { _, _ in }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            cloud.acceptShareInvitations(from: [metadata], into: sharedStore) { _, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
+            }
+        }
+    }
+
+    /// Only act on notifications from this store's CloudKit container.
+    public func ownsCloudEvent(from object: Any?) -> Bool {
+        guard let cloud = container as? NSPersistentCloudKitContainer,
+              let source = object as AnyObject? else { return false }
+        return source === cloud
     }
     #endif
 
     private func defaultSpace(baseCurrencyCode: String) throws -> NSManagedObject {
         let request = NSFetchRequest<NSManagedObject>(entityName: "BudgetSpace")
         request.fetchLimit = 1
+        request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: true)]
         request.affectedStores = privateStore.map { [$0] }
 
         if let existing = try container.viewContext.fetch(request).first {

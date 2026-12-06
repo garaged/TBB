@@ -39,10 +39,10 @@ final class BudgetNotificationCoordinator {
             let alertKey = "\(plan.id.uuidString):\(rangeKey):\(progress.alertState.rawValue)"
             guard !delivered.contains(alertKey) else { continue }
 
-            let categoryName = state.categories.first(where: { $0.id == plan.categoryID })?.name ?? "Category"
+            let categoryName = state.categories.first(where: { $0.id == plan.categoryID })?.name ?? String(localized: "Category")
             let content = UNMutableNotificationContent()
-            content.title = "\(categoryName) budget alert"
-            content.body = progress.alertState == .exceeded ? "This category budget has been exceeded." : "This category budget is nearly spent."
+            content.title = String(format: String(localized: "%@ budget alert"), locale: .current, categoryName)
+            content.body = progress.alertState == .exceeded ? String(localized: "This category budget has been exceeded.") : String(localized: "This category budget is nearly spent.")
             content.sound = .default
 
             let request = UNNotificationRequest(identifier: "tbb-budget-\(alertKey)", content: content, trigger: nil)

@@ -1,4 +1,6 @@
 #if canImport(SwiftUI) && canImport(CommonCrypto) && canImport(Security) && canImport(LocalAuthentication)
+import Combine
+import CoreData
 import SwiftUI
 import TBBFoundation
 
@@ -17,6 +19,11 @@ public struct TBBRootView: View {
             if lockController.state == .locked { lockedView } else { applicationTabs }
         }
         .onChange(of: scenePhase) { _, phase in if phase == .background { lockController.lockForBackground() } }
+        #if canImport(CloudKit)
+        .onReceive(NotificationCenter.default.publisher(for: NSPersistentCloudKitContainer.eventChangedNotification).receive(on: DispatchQueue.main)) { notification in
+            ledgerModel.cloudImportFinished(notification)
+        }
+        #endif
         .onAppear {
             #if canImport(CloudKit)
             HouseholdInvitationRouter.register { metadata in
@@ -48,7 +55,7 @@ public struct TBBRootView: View {
 
             #if canImport(CloudKit) && canImport(UIKit)
             NavigationStack {
-                HouseholdHomeView(model: ledgerModel)
+                HouseholdHomeView(model: ledgerModel) { globalToolbar }
                     .toolbar { globalToolbar }
             }
             .tabItem { Label("Household", systemImage: "person.2") }
@@ -61,7 +68,7 @@ public struct TBBRootView: View {
     private var globalToolbar: some ToolbarContent {
         ToolbarItem(placement: .automatic) {
             Button { privacyMode.toggle() } label: { Image(systemName: privacyMode == .revealed ? "eye" : "eye.slash") }
-                .accessibilityLabel(privacyMode == .revealed ? "Hide monetary amounts" : "Show monetary amounts")
+                .accessibilityLabel(privacyMode == .revealed ? String(localized: "Hide monetary amounts") : String(localized: "Show monetary amounts"))
         }
         ToolbarItem(placement: .automatic) {
             Button { showingSecurity = true } label: { Image(systemName: "lock") }

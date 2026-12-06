@@ -20,14 +20,29 @@ The foundation is a strict-concurrency Swift package plus a reproducible univers
 swift test
 make ci
 brew install xcodegen
-bash scripts/generate-app-icon.sh
-xcodegen generate
+make project
 open TBB.xcodeproj
 ```
 
-The icon is authored as a version-controlled vector and rendered locally into the app-catalog PNG; rerun the icon command after changing `IconSource.svg`.
+After switching branches or pulling updates, close the project in Xcode and run `make project && open TBB.xcodeproj`. Git ignores the generated project, so an older copy can omit newly added Swift files from the build. The command also renders the app icon from `IconSource.svg`.
 
 The generated app target supports iPhone and iPad. The watchOS companion target is added with the Watch milestone, after the ledger and privacy-safe glance contracts exist.
+
+## Versioning and TestFlight
+
+The app version and build number are defined in `project.yml` as `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`. Regenerating the project preserves both values. Increase the build number before uploading another build of the same version. Confirm the next number in App Store Connect, since it may already contain builds uploaded from another checkout.
+
+The first candidate is 0.1.0 (1). TestFlight uses the CloudKit production environment, so sharing requires the production schema to be deployed separately after reviewing the development schema. The deployment is additive and production fields cannot be removed. Apple also asks about encryption export compliance for the password-encrypted backups. See [iCloud setup](docs/icloud-setup.md) and [Apple's export compliance guidance](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
+
+## Create a budget
+
+Open **Household → Create budget**, enter a name and choose **Create**. The new private budget uses the current budget's currency. Select it in Household to add accounts and transactions, share it, or export it.
+
+## Back up or recover a budget
+
+On iPhone or iPad, open **Household**, select a budget, then tap **Export selected budget**. TBB exports the data currently available on this device. Save the file in Files, on iCloud Drive or with another document provider. Keep the backup password somewhere you can recover it. You can use a different password from your TBB lock.
+
+To recover, open **Household → Restore from a backup**, choose the file, and enter its password if prompted. Review the currency and record counts, give the copy a name and tap **Create private copy**. An offline restore works with a file already downloaded to the device. You can export a shared budget you can read. A restored copy belongs to the person restoring it and starts with its own sharing settings.
 
 ## License
 

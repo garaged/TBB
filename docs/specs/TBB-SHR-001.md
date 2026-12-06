@@ -6,6 +6,7 @@ Allow an owner to privately share selected household budget spaces with invited 
 
 ## Acceptance criteria
 
+- Given a user creates a budget in Household, TBB validates its name, creates an independent private space with the selected budget's base currency and default income and expense categories, and selects it. A failure leaves the current space selected. The owner can share or export the new space using the existing flows.
 - Given a private budget space, when its owner chooses Share, then TBB creates or updates an invite-only CloudKit share for that space only.
 - Given an invited participant accepts on a supported Apple device, when CloudKit finishes importing, then that shared space appears alongside—not merged with—their private spaces.
 - Given a write-enabled participant records, edits, or deletes data while offline, when connectivity returns, then each mutation is synchronized at most once and replaying it does not change the projection.
@@ -18,6 +19,9 @@ Allow an owner to privately share selected household budget spaces with invited 
 - Given a built TBB app, its Info.plist contains boolean `CKSharingSupported = true` so iOS can route CloudKit invitation URLs to the app; CI checks the built simulator bundle.
 
 - Given two budget spaces have identical names, the picker distinguishes private, owner-shared, and participant-shared spaces. The owner can rename their space using a nonblank name of at most 80 characters; its shared name is synchronized to participants. Participants cannot rename another owner's space.
+
+- Invitation metadata delivered at scene connection and while the app is running follows the same acceptance path. Acceptance failures are visible and retryable. The budget picker refreshes when the container finishes an import, without assuming acceptance immediately imports its contents.
+- If a selected shared space is removed, the app selects the owner's default private space when refreshing.
 
 ## Data and conflict rules
 

@@ -16,15 +16,27 @@ jobs:
         run: bash -n scripts/test-evidence.sh
       - name: Run the deterministic Swift foundation tests
         run: swift test
-      - name: Generate the app icon
-        run: bash scripts/generate-app-icon.sh
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Generate the Apple project
-        run: xcodegen generate
+      - name: Generate the app icon and Xcode project
+        run: make project
       - name: Build the universal iPhone and iPad app target
         run: xcodebuild -project TBB.xcodeproj -scheme TBB -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/tbb-derived" build CODE_SIGNING_ALLOWED=NO
       - name: Verify CloudKit sharing support in built app
         run: |
           plist="$RUNNER_TEMP/tbb-derived/Build/Products/Debug-iphonesimulator/TBB.app/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CKSharingSupported' "$plist")" = "true"
+          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION: "\([^"]*\)".*/\1/p' project.yml)"
+          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION: "\([^"]*\)".*/\1/p' project.yml)"
+          test -n "$version" && test -n "$build"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$build"
+      - name: Verify backup type and Spanish resources in built app
+        run: |
+          app="$RUNNER_TEMP/tbb-derived/Build/Products/Debug-iphonesimulator/TBB.app"
+          type=$(/usr/libexec/PlistBuddy -c 'Print :UTExportedTypeDeclarations:0:UTTypeIdentifier' "$app/Info.plist")
+          ext=$(/usr/libexec/PlistBuddy -c 'Print :UTExportedTypeDeclarations:0:UTTypeTagSpecification:public.filename-extension:0' "$app/Info.plist")
+          test "$type" = org.garaged.tbb.backup
+          test "$ext" = tbbbackup
+          test -s "$app/es.lproj/Localizable.strings"
+          test -s "$app/es.lproj/InfoPlist.strings"
