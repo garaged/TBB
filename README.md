@@ -36,6 +36,8 @@ Choose **Add transaction** to capture an expense or income. A capture is saved i
 
 The Watch uses the last snapshot held by the open Watch app to prepare a capture. After the app is backgrounded it clears the snapshot; open the unlocked iPhone app and refresh again. Watch privacy is local to the Watch. This preview does not provide complications or notifications.
 
+To test with simulators, pair an iPhone and Apple Watch simulator, run **TBB** on the iPhone first, and then run the **TBBWatch** scheme on the paired Watch simulator. Keep TBB open and unlocked on the iPhone when refreshing or synchronizing from Watch. Simulator testing supplements the physical-device acceptance in the [M7 checklist](docs/manual-testing/m7-watch.md).
+
 ## Versioning and TestFlight
 
 The app version and build number are defined in `project.yml` as `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`. Regenerating the project preserves both values. Increase the build number before uploading another build of the same version. Confirm the next number in App Store Connect, since it may already contain builds uploaded from another checkout.

@@ -12,6 +12,12 @@ git rev-parse HEAD
 
 Compare the full SHA with [PR #8](https://github.com/garaged/TBB/pull/8); stop if they differ. Close Xcode, run `make project && open TBB.xcodeproj`, and install the phone and embedded Watch app on a paired physical iPhone and Apple Watch. Record both device models, OS versions, branch, full SHA, iCloud accounts, network conditions, and every result as pass/fail/not tested. Do not record real financial values in evidence.
 
+## Simulator setup (optional)
+
+Simulator checks help find problems before physical acceptance; they do not replace it. Pair an iPhone and Apple Watch simulator in Xcode. First run the **TBB** scheme on the iPhone simulator and leave the app open and unlocked. Then select the **TBBWatch** scheme, select the paired Apple Watch simulator as its run destination, and run it separately. The iPhone scheme builds an embedded Watch app, but that build alone has not been verified to install it automatically on the paired simulator. On Watch, tap **Refresh**. If installation or launch fails, preserve the exact Xcode error and the simulator models, OS versions, scheme, and commit SHA.
+
+## Physical-device checklist
+
 1. With an unlocked foreground phone, select a private budget containing an account, an expense category, an income category, and budget plans. Refresh on Watch. Verify the selected budget name, update time, budget status and amounts against the iPhone for the same period.
 2. Record an expense and an income from Watch. Check account, category, exact amount, occurrence date and space on iPhone. Confirm each is recorded once and its pending status clears only after confirmation.
 3. Disconnect the phone after loading Watch data, save a capture, and verify the Watch reports it pending. Restart the Watch app; reconnect and refresh. Verify the capture is retained and appears exactly once on iPhone. Repeat with connectivity interrupted during acknowledgement.
