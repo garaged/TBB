@@ -230,12 +230,8 @@ private func currencyDigits(_ code: String) -> Int16 {
 }
 
 private func parseMoney(_ input: String, _ code: String) -> Int64? {
-    guard let decimal = Decimal(string: input, locale: .current) else { return nil }
-    let scaled = NSDecimalNumber(decimal: decimal).multiplying(byPowerOf10: currencyDigits(code))
-    let rounded = scaled.rounding(accordingToBehavior: NSDecimalNumberHandler(roundingMode: .plain, scale: 0, raiseOnExactness: false, raiseOnOverflow: false, raiseOnUnderflow: false, raiseOnDivideByZero: false))
-    guard scaled.compare(rounded) == .orderedSame, scaled.compare(.zero) == .orderedDescending,
-          scaled.compare(NSDecimalNumber(value: Int64.max)) != .orderedDescending else { return nil }
-    return scaled.int64Value
+    WatchAmountParser.minorUnits(input, fractionDigits: Int(currencyDigits(code)),
+                                 decimalSeparator: Locale.current.decimalSeparator ?? ".")
 }
 
 private func formatMoney(_ value: Int64, _ code: String) -> String {

@@ -60,6 +60,7 @@ targets:
       - path: Sources/TBBFoundation/WatchDelivery.swift
       - path: Sources/TBBFoundation/WatchOutboxStore.swift
       - path: Sources/TBBFoundation/WatchSnapshot.swift
+      - path: Sources/TBBFoundation/WatchAmountParser.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.garaged.TBB.watchkitapp
