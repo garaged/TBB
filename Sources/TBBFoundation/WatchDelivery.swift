@@ -66,7 +66,8 @@ public struct WatchOutbox: Codable, Equatable, Sendable {
         case .committed:
             entries.remove(at: index)
         case .retryLater:
-            entries[index].status = .pending
+            // A delayed transient response must not hide a permanent rejection.
+            break
         case .rejected:
             entries[index].status = .needsAttention
         }

@@ -1,0 +1,19 @@
+import Foundation
+import Testing
+@testable import TBBFoundation
+
+@Test func watchSnapshotUsesBudgetProjectionAndExcludesBalances() throws {
+    let now = Date(timeIntervalSince1970: 1_704_067_200)
+    let space = BudgetSpace(name: "Home", scope: .privateSpace, role: .owner)
+    let account = try LedgerAccount(name: "Cash", kind: .cash, currencyCode: "MXN", openingBalanceMinorUnits: 99_999)
+    let category = LedgerCategory(name: "Food", kind: .expense)
+    let plan = BudgetPlan(categoryID: category.id, cadence: .month, plannedMinorUnits: 5000, startsAt: now)
+    let state = try LedgerState(baseCurrencyCode: "MXN", accounts: [account], categories: [category], budgets: [plan])
+    let snapshot = WatchSnapshot.make(space: space, state: state, now: now, timeZone: TimeZone(secondsFromGMT: 0)!)
+    #expect(snapshot.accounts.first?.openingBalanceMinorUnits == 0)
+    #expect(snapshot.budgets.first?.remainingMinorUnits == BudgetInsights.progress(plan: plan, state: state, anchor: now, timeZone: TimeZone(secondsFromGMT: 0)!).remainingMinorUnits)
+    #expect(snapshot.isFresh(at: now))
+    #expect(!snapshot.isFresh(at: now.addingTimeInterval(901)))
+    #expect(!snapshot.isFresh(at: now.addingTimeInterval(-1)))
+    #expect(try JSONDecoder().decode(WatchSnapshot.self, from: JSONEncoder().encode(snapshot)) == snapshot)
+}
