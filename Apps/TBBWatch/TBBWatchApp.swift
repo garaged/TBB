@@ -214,6 +214,7 @@ struct WatchCaptureView: View {
             Button("Show amounts") { model.concealed = false }
         } else {
         Form {
+            Button("Hide amounts") { model.concealed = true }
             Text(snapshot.spaceName)
             Picker("Type", selection: $kind) {
                 Text("Expense").tag(LedgerTransactionKind.expense)
