@@ -21,6 +21,9 @@ public final class AppLockController: ObservableObject {
         self.authenticator = LocalPasswordAuthenticator(deriver: PBKDF2SHA256PasswordDeriver())
         self.biometricClient = biometricClient
         refreshConfiguration()
+        // A configured lock must protect a cold launch as well as a return
+        // from background. Fail closed if its configuration cannot be read.
+        if isPasswordConfigured || errorMessage != nil { state = .locked }
     }
 
     public func refreshConfiguration() {
