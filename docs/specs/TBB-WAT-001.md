@@ -24,4 +24,4 @@ Record a transaction quickly and inspect the selected budget's current status on
 
 ## Status
 
-Draft. Implementation, automated evidence, Apple-platform builds and physical-device acceptance remain outstanding.
+Implementation is in progress on the M7 draft PR. The current delivery requires both apps to be reachable and the iPhone app to be foreground and unlocked. CI and paired-device acceptance on the final commit remain required.
