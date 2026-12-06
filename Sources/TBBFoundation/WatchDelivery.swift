@@ -46,7 +46,7 @@ public enum WatchPhoneReply: Codable, Equatable, Sendable {
 }
 
 public enum WatchRefreshStatus: Equatable, Sendable {
-    case idle, connecting, activating, activationFailure, unsupported, unreachable
+    case idle, connecting, activating, activationFailure, unsupported, unreachable, watchInactive
     case phoneInactive, phoneLocked, phoneUnavailable, noBudget, invalidResponse, transportFailure, ready
 }
 

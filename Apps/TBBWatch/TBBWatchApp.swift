@@ -70,6 +70,7 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     func refresh() {
+        guard active else { refreshStatus = .watchInactive; return }
         refreshRetry?.cancel()
         performRefresh(attempt: 0)
     }
@@ -285,6 +286,7 @@ struct WatchHome: View {
         case .activationFailure: Text("Connection could not start. Try Refresh.")
         case .unsupported: Text("Watch connection is unavailable.")
         case .unreachable: Text("iPhone is not reachable. Open TBB on the paired iPhone.")
+        case .watchInactive: Text("Open TBB on the Watch and try again.")
         case .phoneInactive: Text("Open TBB on iPhone and try again.")
         case .phoneLocked: Text("Unlock TBB on iPhone and try again.")
         case .phoneUnavailable: Text("TBB on iPhone is not ready. Try again.")
