@@ -22,6 +22,8 @@ import Testing
     let rejected = restored.apply(.init(captureID: capture.id, spaceID: capture.spaceID, result: .rejected))
     #expect(rejected)
     #expect(restored.entries.first?.status == .needsAttention)
+    _ = restored.apply(.init(captureID: capture.id, spaceID: capture.spaceID, result: .retryLater))
+    #expect(restored.entries.first?.status == .needsAttention)
     restored.retry(capture.id)
     #expect(restored.entries.first?.capture == capture)
     let committed = restored.apply(.init(captureID: capture.id, spaceID: capture.spaceID, result: .committed))
@@ -29,4 +31,15 @@ import Testing
     #expect(restored.entries.isEmpty)
     let duplicate = restored.apply(.init(captureID: capture.id, spaceID: capture.spaceID, result: .committed))
     #expect(!duplicate)
+}
+
+@Test func watchWirePreservesCaptureIdentityAndAmounts() throws {
+    let capture = WatchCapture(spaceID: UUID(), kind: .income,
+        amount: try Money(minorUnits: 12345, currencyCode: "MXN"), accountID: UUID(), categoryID: UUID(),
+        occurredAt: Date(timeIntervalSince1970: 1000))
+    let request = WatchPhoneRequest.capture(.init(capture: capture))
+    let decoded = try JSONDecoder().decode(WatchPhoneRequest.self, from: JSONEncoder().encode(request))
+    #expect(decoded == request)
+    let receipt = WatchPhoneReply.receipt(.init(captureID: capture.id, spaceID: capture.spaceID, result: .committed))
+    #expect(try JSONDecoder().decode(WatchPhoneReply.self, from: JSONEncoder().encode(receipt)) == receipt)
 }

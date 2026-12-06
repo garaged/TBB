@@ -37,10 +37,10 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     func refresh() {
-        request(.snapshot) { [weak self] reply in
+        request(.snapshot, completion: { [weak self] reply in
             guard case let .snapshot(snapshot) = reply else { return }
             self?.snapshot = snapshot
-        }
+        })
         sendPending()
     }
 
@@ -72,7 +72,7 @@ final class WatchModel: NSObject, ObservableObject {
         for entry in pending where entry.status == .pending && !sending.contains(entry.id) {
             sending.insert(entry.id)
             let capture = entry.capture
-            request(.capture(.init(capture: capture))) { [weak self] reply in
+            request(.capture(.init(capture: capture)), completion: { [weak self] reply in
                 guard let self else { return }
                 self.sending.remove(capture.id)
                 guard case let .receipt(receipt) = reply else { return }
@@ -81,12 +81,12 @@ final class WatchModel: NSObject, ObservableObject {
                     self.pending = self.store?.outbox.entries ?? []
                     if receipt.result == .committed { self.refresh() }
                 } catch { self.error = true }
-            } failure: { [weak self] in self?.sending.remove(capture.id) }
+            }, failure: { [weak self] in self?.sending.remove(capture.id) })
         }
     }
 
-    private func request(_ request: WatchPhoneRequest, completion: @escaping @MainActor (WatchPhoneReply) -> Void,
-                         failure: @escaping @MainActor () -> Void = {}) {
+    private func request(_ request: WatchPhoneRequest, completion: @escaping @MainActor @Sendable (WatchPhoneReply) -> Void,
+                         failure: @escaping @MainActor @Sendable () -> Void = {}) {
         guard WCSession.isSupported(), WCSession.default.isReachable,
               let data = try? JSONEncoder().encode(request) else { failure(); return }
         WCSession.default.sendMessage(["payload": data], replyHandler: { message in
