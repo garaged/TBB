@@ -22,6 +22,8 @@ jobs:
         run: make project
       - name: Build the universal iPhone and iPad app target
         run: xcodebuild -project TBB.xcodeproj -scheme TBB -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/tbb-derived" build CODE_SIGNING_ALLOWED=NO
+      - name: Build the Apple Watch app target
+        run: xcodebuild -project TBB.xcodeproj -scheme TBBWatch -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' -derivedDataPath "$RUNNER_TEMP/tbb-watch-derived" build CODE_SIGNING_ALLOWED=NO
       - name: Verify CloudKit sharing support in built app
         run: |
           plist="$RUNNER_TEMP/tbb-derived/Build/Products/Debug-iphonesimulator/TBB.app/Info.plist"
