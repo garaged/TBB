@@ -15,6 +15,7 @@ final class WatchModel: NSObject, ObservableObject {
     @Published var pending: [WatchPendingCapture] = []
     @Published var error = false
     @Published var concealed = true
+    @Published var confirmed = false
     private var store: WatchOutboxStore?
     private var sending = Set<UUID>()
 
@@ -51,6 +52,7 @@ final class WatchModel: NSObject, ObservableObject {
                                    accountID: account, categoryID: category, occurredAt: occurredAt)
         do {
             guard try store.enqueue(capture) else { return false }
+            confirmed = false
             pending = store.outbox.entries
             sendPending()
             return true
@@ -81,7 +83,10 @@ final class WatchModel: NSObject, ObservableObject {
                 do {
                     guard let store = self.store, try store.apply(receipt) else { return }
                     self.pending = store.outbox.entries
-                    if receipt.result == .committed { self.refresh() }
+                    if receipt.result == .committed {
+                        self.confirmed = true
+                        self.refresh()
+                    }
                     if receipt.result == .rejected { self.sendPending() }
                 } catch { self.error = true }
             }, failure: { [weak self] in self?.sending.remove(capture.id) })
@@ -122,6 +127,7 @@ struct WatchHome: View {
                 Button { model.concealed.toggle() } label: {
                     if model.concealed { Text("Show amounts") } else { Text("Hide amounts") }
                 }
+                if model.confirmed { Text("Saved to iPhone") }
                 if let snapshot = model.snapshot {
                     Text(snapshot.spaceName).font(.headline)
                     HStack { Text("Updated"); Text(snapshot.generatedAt, style: .relative) }.font(.caption)
