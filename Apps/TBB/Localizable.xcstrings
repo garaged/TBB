@@ -1,556 +1,653 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "Accounts": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuentas"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ — %2$@"
           }
         }
       }
     },
-    "Anyone with this file can read and change your budget.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cualquier persona con este archivo puede leer y modificar tu presupuesto."
+    "A local password is configured for this device." : {
+
+    },
+    "Accounts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuentas"
           }
         }
       }
     },
-    "Archived budget": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Presupuesto del respaldo"
+    "Anyone with this file can read and change your budget." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier persona con este archivo puede leer y modificar tu presupuesto."
           }
         }
       }
     },
-    "Backup and restore": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Respaldo y restauración"
+    "Archived budget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presupuesto del respaldo"
           }
         }
       }
     },
-    "Backup password": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contraseña del respaldo"
+    "Authenticate to view your financial information." : {
+
+    },
+    "Available" : {
+
+    },
+    "Backup and restore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respaldo y restauración"
           }
         }
       }
     },
-    "Backup saved.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Respaldo guardado."
+    "Backup password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseña del respaldo"
           }
         }
       }
     },
-    "Budget name": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombre del presupuesto"
+    "Backup saved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respaldo guardado."
           }
         }
       }
     },
-    "Budget plans": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planes de presupuesto"
+    "Budget name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del presupuesto"
           }
         }
       }
     },
-    "Cancel": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancelar"
+    "Budget plans" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planes de presupuesto"
           }
         }
       }
     },
-    "Cancel restore": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancelar restauración"
+    "Cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
           }
         }
       }
     },
-    "Categories": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Categorías"
+    "Cancel restore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar restauración"
           }
         }
       }
     },
-    "Check the backup password. A damaged encrypted file can also cause this error.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revisa la contraseña del respaldo. Un archivo cifrado dañado también puede causar este error."
+    "Cash" : {
+
+    },
+    "Categories" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categorías"
           }
         }
       }
     },
-    "Choose backup file": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elegir archivo de respaldo"
+    "Check the backup password. A damaged encrypted file can also cause this error." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa la contraseña del respaldo. Un archivo cifrado dañado también puede causar este error."
           }
         }
       }
     },
-    "Choose save location": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elegir dónde guardar"
+    "Checking" : {
+
+    },
+    "Choose backup file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir archivo de respaldo"
           }
         }
       }
     },
-    "Confirm backup password": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confirmar contraseña del respaldo"
+    "Choose save location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir dónde guardar"
           }
         }
       }
     },
-    "Confirm to create a separate private budget. Your existing budgets and household sharing stay as they are.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confirma para crear un presupuesto privado independiente. Tus presupuestos y los permisos compartidos se conservan."
+    "Confirm backup password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar contraseña del respaldo"
           }
         }
       }
     },
-    "Copy name": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombre de la copia"
+    "Confirm to create a separate private budget. Your existing budgets and household sharing stay as they are." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirma para crear un presupuesto privado independiente. Tus presupuestos y los permisos compartidos se conservan."
           }
         }
       }
     },
-    "Create": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crear"
+    "Copy name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre de la copia"
           }
         }
       }
     },
-    "Create budget": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crear presupuesto"
+    "Create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear"
           }
         }
       }
     },
-    "Create private copy": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crear copia privada"
+    "Create budget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear presupuesto"
           }
         }
       }
     },
-    "Currency": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Moneda"
+    "Create private copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear copia privada"
           }
         }
       }
     },
-    "Encrypt with a password": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cifrar con contraseña"
+    "Credit card" : {
+
+    },
+    "Currency" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moneda"
           }
         }
       }
     },
-    "Enter a budget name between 1 and 80 characters.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribe un nombre de presupuesto de entre 1 y 80 caracteres."
+    "Currency: %@" : {
+
+    },
+    "Encrypt with a password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifrar con contraseña"
           }
         }
       }
     },
-    "Export an unencrypted backup?": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Exportar un respaldo sin cifrar?"
+    "Enter a budget name between 1 and 80 characters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe un nombre de presupuesto de entre 1 y 80 caracteres."
           }
         }
       }
     },
-    "Export budget": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportar presupuesto"
+    "Expense" : {
+
+    },
+    "Export an unencrypted backup?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Exportar un respaldo sin cifrar?"
           }
         }
       }
     },
-    "Export readable file": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportar archivo sin cifrar"
+    "Export budget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar presupuesto"
           }
         }
       }
     },
-    "Export selected budget": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exportar presupuesto seleccionado"
+    "Export readable file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar archivo sin cifrar"
           }
         }
       }
     },
-    "File protection": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protección del archivo"
+    "Export selected budget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar presupuesto seleccionado"
           }
         }
       }
     },
-    "Keep this password for recovery. Resetting your TBB lock cannot recover a lost backup password.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarda esta contraseña para restaurar el respaldo. Restablecer el bloqueo de TBB no recupera la contraseña del archivo."
+    "Face ID, Touch ID, or device passcode can unlock TBB after a local password is configured." : {
+
+    },
+    "File protection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protección del archivo"
           }
         }
       }
     },
-    "New private budget": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nuevo presupuesto privado"
+    "For shared budgets, the name is visible to participants." : {
+
+    },
+    "Full category balances carry into the next %@." : {
+
+    },
+    "Full unused or overspent balance carries forward automatically. Alerts are sent locally at 80% and 100%." : {
+
+    },
+    "Income" : {
+
+    },
+    "Keep this password for recovery. Resetting your TBB lock cannot recover a lost backup password." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda esta contraseña para restaurar el respaldo. Restablecer el bloqueo de TBB no recupera la contraseña del archivo."
           }
         }
       }
     },
-    "Open backup": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir respaldo"
+    "New private budget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo presupuesto privado"
           }
         }
       }
     },
-    "Preparing backup…": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparando respaldo…"
+    "No expenses in this period." : {
+
+    },
+    "No household budget is available yet." : {
+
+    },
+    "Open backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir respaldo"
           }
         }
       }
     },
-    "Preview backup": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver vista previa"
+    "Plans automatically recur and carry their full balance into the next period." : {
+
+    },
+    "Preparing backup…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando respaldo…"
           }
         }
       }
     },
-    "Private copy created and selected.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se creó y seleccionó la copia privada."
+    "Preview backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver vista previa"
           }
         }
       }
     },
-    "Reading backup…": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leyendo respaldo…"
+    "Privacy Mode masks amounts only on this device. It does not change the shared records or another participant’s display." : {
+
+    },
+    "Private copy created and selected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se creó y seleccionó la copia privada."
           }
         }
       }
     },
-    "Restore backup": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar respaldo"
+    "Reading backup…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo respaldo…"
           }
         }
       }
     },
-    "Restore from a backup": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar desde un respaldo"
+    "Record your first expense, income, or transfer." : {
+
+    },
+    "Remaining" : {
+
+    },
+    "Restore backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar respaldo"
           }
         }
       }
     },
-    "Restore preview": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vista previa"
+    "Restore from a backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar desde un respaldo"
           }
         }
       }
     },
-    "Restored – ": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurado – "
+    "Restore preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa"
           }
         }
       }
     },
-    "Selected budget": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Presupuesto seleccionado"
+    "Restored – " : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurado – "
           }
         }
       }
     },
-    "TBB could not access local budget storage.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TBB no pudo acceder al almacenamiento local de presupuestos."
+    "Savings" : {
+
+    },
+    "Select account" : {
+
+    },
+    "Select category" : {
+
+    },
+    "Select destination" : {
+
+    },
+    "Selected budget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presupuesto seleccionado"
           }
         }
       }
     },
-    "TBB could not complete the operation. Check file access and available storage.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TBB no pudo completar la operación. Revisa el acceso al archivo y el espacio disponible."
+    "Start with cash, checking, savings, or a credit card." : {
+
+    },
+    "TBB could not access local budget storage." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TBB no pudo acceder al almacenamiento local de presupuestos."
           }
         }
       }
     },
-    "TBB could not create this budget.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TBB no pudo crear este presupuesto."
+    "TBB could not complete the operation. Check file access and available storage." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TBB no pudo completar la operación. Revisa el acceso al archivo y el espacio disponible."
           }
         }
       }
     },
-    "The backup exceeds the supported size.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El respaldo supera el tamaño permitido."
+    "TBB could not create this budget." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TBB no pudo crear este presupuesto."
           }
         }
       }
     },
-    "The backup format or budget data is invalid.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El formato del respaldo o los datos del presupuesto no son válidos."
+    "TBB uses Apple’s private CloudKit sharing. It does not create a TBB account or send your financial data to a TBB server." : {
+
+    },
+    "The backup exceeds the supported size." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El respaldo supera el tamaño permitido."
           }
         }
       }
     },
-    "The new private budget uses the current budget's currency. You can share or export it after creating it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El nuevo presupuesto privado usa la moneda del presupuesto actual. Puedes compartirlo o exportarlo después de crearlo."
+    "The backup format or budget data is invalid." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El formato del respaldo o los datos del presupuesto no son válidos."
           }
         }
       }
     },
-    "This backup version requires a different version of TBB.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este respaldo requiere otra versión de TBB."
+    "The new private budget uses the current budget's currency. You can share or export it after creating it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nuevo presupuesto privado usa la moneda del presupuesto actual. Puedes compartirlo o exportarlo después de crearlo."
           }
         }
       }
     },
-    "This export includes household data. Anyone with a readable copy can keep it after sharing ends.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este respaldo incluye datos del hogar. Quien tenga una copia legible podrá conservarla aunque dejes de compartir el presupuesto."
+    "The owner manages participants. Your local lock and Privacy Mode remain private to this device." : {
+
+    },
+    "This backup version requires a different version of TBB." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este respaldo requiere otra versión de TBB."
           }
         }
       }
     },
-    "This file is unencrypted and unauthenticated. Only restore it if you trust its source.": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este archivo está sin cifrar y su autenticidad no está verificada. Restáuralo solo si confías en su origen."
+    "This export includes household data. Anyone with a readable copy can keep it after sharing ends." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este respaldo incluye datos del hogar. Quien tenga una copia legible podrá conservarla aunque dejes de compartir el presupuesto."
           }
         }
       }
     },
-    "Transactions": {
-      "extractionState": "manual",
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Movimientos"
+    "This file is unencrypted and unauthenticated. Only restore it if you trust its source." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo está sin cifrar y su autenticidad no está verificada. Restáuralo solo si confías en su origen."
           }
         }
       }
+    },
+    "This permanently removes the transaction and recalculates affected balances and dashboard periods." : {
+
+    },
+    "This removes the plan but leaves all recorded transactions unchanged." : {
+
+    },
+    "Transactions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimientos"
+          }
+        }
+      }
+    },
+    "Transfer" : {
+
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }
