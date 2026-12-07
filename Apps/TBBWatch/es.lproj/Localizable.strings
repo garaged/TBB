@@ -35,6 +35,9 @@
 "No budget is available on iPhone." = "No hay un presupuesto disponible en el iPhone.";
 "Could not read the reply. Update both apps." = "No se pudo leer la respuesta. Actualiza ambas aplicaciones.";
 "Connection failed. Try again." = "Falló la conexión. Inténtalo de nuevo.";
+"Watch connection failed." = "Falló la conexión del reloj.";
+"Error code" = "Código de error";
+"iPhone did not reply in time." = "El iPhone no respondió a tiempo.";
 "Refresh complete" = "Actualización completa";
 "Unable to save pending transactions" = "No se pudieron guardar los movimientos pendientes";
 "OK" = "Aceptar";

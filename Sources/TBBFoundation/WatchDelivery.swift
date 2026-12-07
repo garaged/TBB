@@ -47,7 +47,7 @@ public enum WatchPhoneReply: Codable, Equatable, Sendable {
 
 public enum WatchRefreshStatus: Equatable, Sendable {
     case idle, connecting, activating, activationFailure, unsupported, unreachable, watchInactive
-    case phoneInactive, phoneLocked, phoneUnavailable, noBudget, invalidResponse, transportFailure, ready
+    case phoneInactive, phoneLocked, phoneUnavailable, noBudget, invalidResponse, transportFailure, requestTimedOut, ready
 }
 
 /// Tracks the latest refresh so late replies cannot restore a snapshot after
@@ -56,6 +56,10 @@ public struct WatchRefreshTracker: Sendable {
     public private(set) var status: WatchRefreshStatus = .idle
     private var currentID: UUID?
     public var isRefreshing: Bool { currentID != nil }
+    public private(set) var automaticRetriesExhausted = false
+    public func canStartAutomatically(retryScheduled: Bool) -> Bool {
+        !isRefreshing && !automaticRetriesExhausted && !retryScheduled
+    }
 
     public init() {}
 
@@ -78,6 +82,9 @@ public struct WatchRefreshTracker: Sendable {
         currentID = nil
         status = .idle
     }
+
+    public mutating func stopAutomaticRetries() { automaticRetriesExhausted = true }
+    public mutating func allowAutomaticRetries() { automaticRetriesExhausted = false }
 }
 
 public enum WatchRefreshRetryPolicy {
@@ -86,7 +93,7 @@ public enum WatchRefreshRetryPolicy {
     public static func delaySeconds(after status: WatchRefreshStatus, attempt: Int) -> UInt64? {
         guard (0..<3).contains(attempt) else { return nil }
         switch status {
-        case .activating, .unreachable, .phoneInactive, .phoneUnavailable, .transportFailure:
+        case .activating, .unreachable, .phoneInactive, .phoneUnavailable, .transportFailure, .requestTimedOut:
             return UInt64(1 << attempt)
         default:
             return nil

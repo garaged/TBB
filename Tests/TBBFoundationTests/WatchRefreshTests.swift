@@ -5,8 +5,11 @@ import Testing
 @Test func watchRefreshIgnoresOutdatedAndInactiveReplies() {
     var tracker = WatchRefreshTracker()
     #expect(!tracker.isRefreshing)
+    #expect(tracker.canStartAutomatically(retryScheduled: false))
+    #expect(!tracker.canStartAutomatically(retryScheduled: true))
     let first = tracker.begin()
     #expect(tracker.isRefreshing)
+    #expect(!tracker.canStartAutomatically(retryScheduled: false))
     let second = tracker.begin()
     let acceptedOld = tracker.finish(first, status: .ready)
     #expect(!acceptedOld)
@@ -22,6 +25,10 @@ import Testing
     let acceptedAfterCancel = tracker.finish(third, status: .ready)
     #expect(!acceptedAfterCancel)
     #expect(tracker.status == .idle)
+    tracker.stopAutomaticRetries()
+    #expect(!tracker.canStartAutomatically(retryScheduled: false))
+    tracker.allowAutomaticRetries()
+    #expect(tracker.canStartAutomatically(retryScheduled: false))
 }
 
 @Test func watchRefreshRetriesTransientFailuresOnlyAndStops() {
@@ -29,6 +36,7 @@ import Testing
     #expect(WatchRefreshRetryPolicy.delaySeconds(after: .unreachable, attempt: 1) == 2)
     #expect(WatchRefreshRetryPolicy.delaySeconds(after: .phoneInactive, attempt: 2) == 4)
     #expect(WatchRefreshRetryPolicy.delaySeconds(after: .transportFailure, attempt: 3) == nil)
+    #expect(WatchRefreshRetryPolicy.delaySeconds(after: .requestTimedOut, attempt: 0) == 1)
     #expect(WatchRefreshRetryPolicy.delaySeconds(after: .phoneLocked, attempt: 0) == nil)
     #expect(WatchRefreshRetryPolicy.delaySeconds(after: .ready, attempt: 0) == nil)
 }

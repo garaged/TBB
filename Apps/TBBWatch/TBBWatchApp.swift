@@ -1,7 +1,10 @@
 import Combine
 import Foundation
+import os
 import SwiftUI
 @preconcurrency import WatchConnectivity
+
+private let watchConnectionLog = Logger(subsystem: "org.garaged.TBB.watch", category: "watch-connection")
 
 @main
 struct TBBWatchApp: App {
@@ -17,6 +20,7 @@ final class WatchModel: NSObject, ObservableObject {
     @Published var concealed = true
     @Published var confirmed = false
     @Published private(set) var refreshStatus: WatchRefreshStatus = .idle
+    @Published private(set) var connectionErrorCode: Int?
     private var store: WatchOutboxStore?
     private var sending = Set<UUID>()
     private var refreshTracker = WatchRefreshTracker()
@@ -44,11 +48,14 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     func setActive(_ value: Bool) {
+        let wasActive = active
         active = value
         if value {
+            if !wasActive { refreshTracker.allowAutomaticRetries() }
             refreshAutomatically()
         } else {
             refreshRetry?.cancel()
+            refreshRetry = nil
             refreshTimeout?.cancel()
             refreshTracker.cancel()
             refreshStatus = refreshTracker.status
@@ -63,6 +70,7 @@ final class WatchModel: NSObject, ObservableObject {
             refreshAutomatically()
         } else {
             refreshRetry?.cancel()
+            refreshRetry = nil
             refreshTimeout?.cancel()
             let id = refreshTracker.begin()
             _ = refreshTracker.finish(id, status: .activationFailure)
@@ -73,12 +81,14 @@ final class WatchModel: NSObject, ObservableObject {
     func refresh() {
         guard active else { refreshStatus = .watchInactive; return }
         refreshRetry?.cancel()
+        refreshRetry = nil
+        refreshTracker.allowAutomaticRetries()
         performRefresh(attempt: 0)
     }
 
     private func refreshAutomatically() {
-        guard active, !refreshTracker.isRefreshing else { return }
-        refresh()
+        guard active, refreshTracker.canStartAutomatically(retryScheduled: refreshRetry != nil) else { return }
+        performRefresh(attempt: 0)
     }
 
     func reachabilityChanged(_ reachable: Bool) {
@@ -92,6 +102,7 @@ final class WatchModel: NSObject, ObservableObject {
         refreshTimeout?.cancel()
         let id = refreshTracker.begin()
         refreshStatus = refreshTracker.status
+        connectionErrorCode = nil
         request(.snapshot, completion: { [weak self] reply in
             guard let self else { return }
             let status: WatchRefreshStatus
@@ -105,29 +116,33 @@ final class WatchModel: NSObject, ObservableObject {
             }
             guard self.finishRefresh(id, status: status, attempt: attempt) else { return }
             if case let .snapshot(snapshot) = reply { self.snapshot = snapshot }
-        }, failure: { [weak self] status in
-            _ = self?.finishRefresh(id, status: status, attempt: attempt)
+        }, failure: { [weak self] status, code in
+            _ = self?.finishRefresh(id, status: status, attempt: attempt, errorCode: code)
         })
         if refreshStatus == .connecting {
             refreshTimeout = Task { @MainActor [weak self] in
                 do { try await Task.sleep(nanoseconds: 10_000_000_000) } catch { return }
-                _ = self?.finishRefresh(id, status: .transportFailure, attempt: attempt)
+                _ = self?.finishRefresh(id, status: .requestTimedOut, attempt: attempt)
             }
         }
         sendPending()
     }
 
     @discardableResult
-    private func finishRefresh(_ id: UUID, status: WatchRefreshStatus, attempt: Int) -> Bool {
+    private func finishRefresh(_ id: UUID, status: WatchRefreshStatus, attempt: Int, errorCode: Int? = nil) -> Bool {
         guard refreshTracker.finish(id, status: status) else { return false }
         refreshTimeout?.cancel()
         refreshStatus = refreshTracker.status
+        connectionErrorCode = errorCode
         if let delay = WatchRefreshRetryPolicy.delaySeconds(after: status, attempt: attempt) {
             refreshRetry = Task { @MainActor [weak self] in
                 do { try await Task.sleep(nanoseconds: delay * 1_000_000_000) } catch { return }
                 guard let self, self.active else { return }
+                self.refreshRetry = nil
                 self.performRefresh(attempt: attempt + 1)
             }
+        } else if WatchRefreshRetryPolicy.delaySeconds(after: status, attempt: 0) != nil {
+            refreshTracker.stopAutomaticRetries()
         }
         return true
     }
@@ -176,28 +191,32 @@ final class WatchModel: NSObject, ObservableObject {
                     }
                     if receipt.result == .rejected { self.sendPending() }
                 } catch { self.error = true }
-            }, failure: { [weak self] _ in self?.sending.remove(capture.id) })
+            }, failure: { [weak self] _, _ in self?.sending.remove(capture.id) })
         }
     }
 
     private func request(_ request: WatchPhoneRequest, completion: @escaping @MainActor @Sendable (WatchPhoneReply) -> Void,
-                         failure: @escaping @MainActor @Sendable (WatchRefreshStatus) -> Void = { _ in }) {
-        guard WCSession.isSupported() else { failure(.unsupported); return }
+                         failure: @escaping @MainActor @Sendable (WatchRefreshStatus, Int?) -> Void = { _, _ in }) {
+        guard WCSession.isSupported() else { failure(.unsupported, nil); return }
         let session = WCSession.default
         guard session.activationState == .activated else {
             if session.activationState == .notActivated { session.activate() }
-            failure(.activating)
+            failure(.activating, nil)
             return
         }
-        guard session.isReachable else { failure(.unreachable); return }
-        guard let data = try? JSONEncoder().encode(request) else { failure(.invalidResponse); return }
+        guard session.isReachable else { failure(.unreachable, nil); return }
+        guard let data = try? JSONEncoder().encode(request) else { failure(.invalidResponse, nil); return }
         session.sendMessage(["payload": data], replyHandler: { message in
             guard let data = message["payload"] as? Data,
                   let reply = try? JSONDecoder().decode(WatchPhoneReply.self, from: data) else {
-                Task { @MainActor in failure(.invalidResponse) }; return
+                Task { @MainActor in failure(.invalidResponse, nil) }; return
             }
             Task { @MainActor in completion(reply) }
-        }, errorHandler: { _ in Task { @MainActor in failure(.transportFailure) } })
+        }, errorHandler: { error in
+            let code = (error as? WCError)?.code.rawValue
+            watchConnectionLog.notice("WatchConnectivity error code: \(code ?? -1, privacy: .public)")
+            Task { @MainActor in failure(.transportFailure, code) }
+        })
     }
 }
 
@@ -305,7 +324,14 @@ struct WatchHome: View {
         case .phoneUnavailable: Text("TBB on iPhone is not ready. Try again.")
         case .noBudget: Text("No budget is available on iPhone.")
         case .invalidResponse: Text("Could not read the reply. Update both apps.")
-        case .transportFailure: Text("Connection failed. Try again.")
+        case .transportFailure:
+            VStack(alignment: .leading) {
+                Text("Watch connection failed.")
+                if let code = model.connectionErrorCode {
+                    HStack { Text("Error code"); Text(verbatim: String(code)) }
+                }
+            }
+        case .requestTimedOut: Text("iPhone did not reply in time.")
         case .ready: Text("Refresh complete")
         }
     }
