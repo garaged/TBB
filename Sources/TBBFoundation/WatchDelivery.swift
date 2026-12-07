@@ -55,6 +55,7 @@ public enum WatchRefreshStatus: Equatable, Sendable {
 public struct WatchRefreshTracker: Sendable {
     public private(set) var status: WatchRefreshStatus = .idle
     private var currentID: UUID?
+    public var isRefreshing: Bool { currentID != nil }
 
     public init() {}
 

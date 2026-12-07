@@ -23,6 +23,7 @@ final class WatchModel: NSObject, ObservableObject {
     private var active = false
     private var refreshRetry: Task<Void, Never>?
     private var refreshTimeout: Task<Void, Never>?
+    private var lastReachability: Bool?
 
     override init() {
         super.init()
@@ -45,7 +46,7 @@ final class WatchModel: NSObject, ObservableObject {
     func setActive(_ value: Bool) {
         active = value
         if value {
-            refresh()
+            refreshAutomatically()
         } else {
             refreshRetry?.cancel()
             refreshTimeout?.cancel()
@@ -59,7 +60,7 @@ final class WatchModel: NSObject, ObservableObject {
     func activationCompleted(_ succeeded: Bool) {
         guard active else { return }
         if succeeded {
-            refresh()
+            refreshAutomatically()
         } else {
             refreshRetry?.cancel()
             refreshTimeout?.cancel()
@@ -73,6 +74,17 @@ final class WatchModel: NSObject, ObservableObject {
         guard active else { refreshStatus = .watchInactive; return }
         refreshRetry?.cancel()
         performRefresh(attempt: 0)
+    }
+
+    private func refreshAutomatically() {
+        guard active, !refreshTracker.isRefreshing else { return }
+        refresh()
+    }
+
+    func reachabilityChanged(_ reachable: Bool) {
+        guard lastReachability != reachable else { return }
+        lastReachability = reachable
+        refreshAutomatically()
     }
 
     private func performRefresh(attempt: Int) {
@@ -195,7 +207,8 @@ extension WatchModel: WCSessionDelegate {
         Task { @MainActor [weak self] in self?.activationCompleted(succeeded) }
     }
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-        Task { @MainActor [weak self] in self?.refresh() }
+        let reachable = session.isReachable
+        Task { @MainActor [weak self] in self?.reachabilityChanged(reachable) }
     }
 }
 

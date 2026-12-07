@@ -4,17 +4,21 @@ import Testing
 
 @Test func watchRefreshIgnoresOutdatedAndInactiveReplies() {
     var tracker = WatchRefreshTracker()
+    #expect(!tracker.isRefreshing)
     let first = tracker.begin()
+    #expect(tracker.isRefreshing)
     let second = tracker.begin()
     let acceptedOld = tracker.finish(first, status: .ready)
     #expect(!acceptedOld)
     #expect(tracker.status == .connecting)
     let acceptedSecond = tracker.finish(second, status: .unreachable)
     #expect(acceptedSecond)
+    #expect(!tracker.isRefreshing)
     #expect(tracker.status == .unreachable)
 
     let third = tracker.begin()
     tracker.cancel()
+    #expect(!tracker.isRefreshing)
     let acceptedAfterCancel = tracker.finish(third, status: .ready)
     #expect(!acceptedAfterCancel)
     #expect(tracker.status == .idle)
