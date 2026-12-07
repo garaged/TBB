@@ -20,14 +20,18 @@ jobs:
         run: brew install xcodegen
       - name: Generate the app icon and Xcode project
         run: make project
+      - name: Verify Watch scheme has a runnable Watch app
+        run: python3 scripts/check-watch-scheme.py
       - name: Build the universal iPhone and iPad app target
-        run: xcodebuild -project TBB.xcodeproj -scheme TBB -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/tbb-derived" build CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild -project TBB.xcodeproj -scheme TBB -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/tbb-derived" build CODE_SIGNING_ALLOWED=NO
+      - name: Build the Apple Watch app target
+        run: xcodebuild -project TBB.xcodeproj -scheme TBBWatch -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' -derivedDataPath "$RUNNER_TEMP/tbb-watch-derived" build CODE_SIGNING_ALLOWED=NO
       - name: Verify CloudKit sharing support in built app
         run: |
           plist="$RUNNER_TEMP/tbb-derived/Build/Products/Debug-iphonesimulator/TBB.app/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CKSharingSupported' "$plist")" = "true"
-          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION: "\([^"]*\)".*/\1/p' project.yml)"
-          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION: "\([^"]*\)".*/\1/p' project.yml)"
+          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION: "\([^"]*\)".*/\1/p' project.yml | sort -u)"
+          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION: "\([^"]*\)".*/\1/p' project.yml | sort -u)"
           test -n "$version" && test -n "$build"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$build"
@@ -40,3 +44,11 @@ jobs:
           test "$ext" = tbbbackup
           test -s "$app/es.lproj/Localizable.strings"
           test -s "$app/es.lproj/InfoPlist.strings"
+      - name: Verify embedded Watch app and Spanish resources
+        run: |
+          app="$RUNNER_TEMP/tbb-derived/Build/Products/Debug-iphonesimulator/TBB.app"
+          watch="$app/PlugIns/TBBWatch.app"
+          test -d "$watch"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$watch/Info.plist")" = "org.garaged.TBB.watchkitapp"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$watch/Info.plist")" = "org.garaged.TBB"
+          test -s "$watch/es.lproj/Localizable.strings"

@@ -1,0 +1,27 @@
+# TBB-WAT-001 — Apple Watch companion
+
+## Intent
+
+Record a transaction quickly and inspect the selected budget's current status on Apple Watch while preserving the ledger, household, recovery, and privacy guarantees of TBB.
+
+## Acceptance criteria
+
+- The Watch app presents a focused expense or income capture flow with an explicit budget space, account, category, positive amount, currency and occurrence time. It uses integer minor units and the ledger's existing validation rules. No transaction is reported as saved until its state is accurately described to the user.
+- Capture and synchronization preserve the originally selected space and stable transaction identity. Retries, repeated delivery and interrupted acknowledgements must not create duplicates, overwrite unrelated transactions, or resurrect deleted transactions. Invalid, inaccessible, removed or read-only destinations are rejected visibly and recoverably; a transaction is never redirected into a different space.
+- The Watch explains whether a capture is pending, confirmed or needs attention. Offline behavior and delivery after relaunch are explicitly tested; no queued capture may disappear silently. The phone remains the authority for ledger and CloudKit operations, and shared-space writes use the existing permission and mutation contracts.
+- Today's status uses the existing budget projection for the relevant active period and the same currency, rollover and time-zone rules as the phone. The Watch labels the budget and update time and distinguishes missing, stale and unavailable data from a zero balance. No implicit aggregation across budget spaces or incompatible currencies is allowed.
+- Privacy Mode masks every displayed money amount, including accessibility output and any glance surface. Privacy is a device-local presentation setting and never changes shared records. Financial content is unavailable when the applicable local protection is locked. Background snapshots and any complication or notification must not leak monetary values.
+- The Watch does not cache or expose financial information beyond what its capture and glance flows require. Secrets, account numbers, amounts and notes are excluded from diagnostic logs and error reports.
+- Watch controls have meaningful VoiceOver labels and values, readable Dynamic Type, adequate contrast and non-color-only status indicators. Core flows work in English and Spanish without changing stored values.
+- Existing phone and iPad capture, CloudKit sharing and portable backup/restore remain functional. Pending Watch operations are not represented as committed ledger transactions in a backup.
+
+## Verification design
+
+- Domain tests cover validation, exact minor units, current budget projections, period boundaries, currencies and privacy-safe accessibility output.
+- Delivery tests exercise duplicate messages, lost acknowledgements, app termination, retry, offline/reconnect, conflicting edits and deletions, rejected writes, selected-space changes and revoked sharing. Assertions cover both projection and durable state.
+- Integration checks build the embedded Watch target and companion app and retain the existing iOS build, localization, sharing entitlement and backup gates.
+- Physical paired-device acceptance covers capture, sync in both directions, privacy and lock transitions, Watch snapshots, connectivity loss and recovery, VoiceOver, large text, English and Spanish, and household permission changes. Record the exact tested PR head and device/OS details.
+
+## Status
+
+Implementation is in progress on the M7 draft PR. The current delivery requires both apps to be reachable and the iPhone app to be foreground and unlocked. CI and paired-device acceptance on the final commit remain required.

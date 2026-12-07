@@ -57,6 +57,13 @@ def main():
                     missing.add((path.name, key))
     if missing:
         raise ValueError("Missing catalog entries: " + repr(sorted(missing)))
+    watch_source = ROOT / "Apps/TBBWatch/TBBWatchApp.swift"
+    watch_catalog = ROOT / "Apps/TBBWatch/es.lproj/Localizable.strings"
+    translated = set(re.findall(r'^"([^"]+)"\s*=\s*"[^"]+";', watch_catalog.read_text(encoding="utf-8"), re.MULTILINE))
+    watch_keys = {match.group(1) for match in SWIFT_LITERAL.finditer(watch_source.read_text(encoding="utf-8"))}
+    missing_watch = watch_keys - translated - {"TBB"}
+    if missing_watch:
+        raise ValueError("Missing Watch Spanish translations: " + repr(sorted(missing_watch)))
     print(f"Localization check passed for {len(strings)} app strings and Face ID usage text.")
 
 

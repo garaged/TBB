@@ -8,6 +8,9 @@ public struct TBBRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var lockController = AppLockController()
     @StateObject private var ledgerModel = LedgerViewModel()
+    #if os(iOS) && canImport(WatchConnectivity)
+    @StateObject private var watchCoordinator = WatchPhoneCoordinator()
+    #endif
     @State private var privacyMode: PrivacyMode = .revealed
     @State private var showingSecurity = false
     @State private var password = ""
@@ -18,13 +21,22 @@ public struct TBBRootView: View {
         Group {
             if lockController.state == .locked { lockedView } else { applicationTabs }
         }
-        .onChange(of: scenePhase) { _, phase in if phase == .background { lockController.lockForBackground() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { lockController.lockForBackground() }
+            #if os(iOS) && canImport(WatchConnectivity)
+            watchCoordinator.setActive(phase == .active)
+            #endif
+        }
         #if canImport(CloudKit)
         .onReceive(NotificationCenter.default.publisher(for: NSPersistentCloudKitContainer.eventChangedNotification).receive(on: DispatchQueue.main)) { notification in
             ledgerModel.cloudImportFinished(notification)
         }
         #endif
         .onAppear {
+            #if os(iOS) && canImport(WatchConnectivity)
+            watchCoordinator.start(ledger: ledgerModel, lock: lockController)
+            watchCoordinator.setActive(scenePhase == .active)
+            #endif
             #if canImport(CloudKit)
             HouseholdInvitationRouter.register { metadata in
                 ledgerModel.acceptShareInvitation(metadata)

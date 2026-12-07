@@ -1,0 +1,32 @@
+# M7 — Apple Watch acceptance (pending)
+
+Do not start acceptance until PR #8's latest CI is green and the maintainer identifies a candidate. Begin with the required exact-head preflight:
+
+```bash
+git fetch origin
+git switch feature/m7-apple-watch
+git pull --ff-only origin feature/m7-apple-watch
+git rev-parse --short HEAD
+git rev-parse HEAD
+```
+
+Compare the full SHA with [PR #8](https://github.com/garaged/TBB/pull/8); stop if they differ. Close Xcode, run `make project && open TBB.xcodeproj`, and install the phone and embedded Watch app on a paired physical iPhone and Apple Watch. Record both device models, OS versions, branch, full SHA, iCloud accounts, network conditions, and every result as pass/fail/not tested. Do not record real financial values in evidence.
+
+## Simulator setup (optional)
+
+Simulator checks help find problems before physical acceptance; they do not replace it. Pair an iPhone and Apple Watch simulator in Xcode. First run the **TBB** scheme on the iPhone simulator and leave the app open and unlocked. Then select the **TBBWatch** scheme, select the paired Apple Watch simulator as its run destination, and run it separately. The iPhone scheme builds an embedded Watch app, but that build alone has not been verified to install it automatically on the paired simulator. On Watch, tap **Refresh**. If installation or launch fails, preserve the exact Xcode error and the simulator models, OS versions, scheme, and commit SHA.
+
+If refresh does not show a budget, keep the paired iPhone app open and unlocked, tap **Refresh**, and scroll below the button to read the connection status. Allow a few seconds for bounded retries. Record the exact status and any displayed WatchConnectivity error code; do not include financial values. The app distinguishes its own request timeout from a WatchConnectivity error and stops automatic retries after the bounded retry limit. The iPhone writes only redacted connection events to subsystem `org.garaged.TBB`, category `watch-connection`. Rebuild and run both the iPhone and Watch apps from the same PR head before retesting, since the connection protocol may change between builds.
+
+## Physical-device checklist
+
+1. With an unlocked foreground phone, select a private budget containing an account, an expense category, an income category, and budget plans. Refresh on Watch. Verify the selected budget name, update time, budget status and amounts against the iPhone for the same period.
+2. Record an expense and an income from Watch. Check account, category, exact amount, occurrence date and space on iPhone. Confirm each is recorded once and its pending status clears only after confirmation.
+3. Disconnect the phone after loading Watch data, save a capture, and verify the Watch reports it pending. Restart the Watch app; reconnect and refresh. Verify the capture is retained and appears exactly once on iPhone. Repeat with connectivity interrupted during acknowledgement.
+4. Change the phone's selected budget after entering a Watch capture. Verify it remains associated with its original space. Repeat with a writable household space and with access removed or read-only; the latter must not write to another budget.
+5. Hide amounts on Watch; inspect budgets, pending captures, VoiceOver, wrist-down and app-switcher snapshots. Background and reopen the app; verify amounts remain concealed until explicitly shown. With a phone password configured, force-quit and relaunch the iPhone app and verify it starts locked. Verify Watch requests do not reveal or commit data until the phone is unlocked.
+6. Verify pending, rejected and stale states are understandable. Test confirmation before discarding a rejected capture. Confirm no financial values appear in notifications or diagnostics.
+7. Exercise VoiceOver, the largest practical text size, reduced motion, English and Spanish. Check the smallest supported Watch screen for clipping or unreachable controls.
+8. Repeat core iPhone/iPad ledger, privacy, household sharing and backup/restore checks. Confirm a pending Watch capture does not appear in a backup as committed.
+
+No items above have been manually accepted yet.
