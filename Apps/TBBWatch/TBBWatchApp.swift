@@ -331,7 +331,7 @@ struct WatchHome: View {
                     HStack { Text("Error code"); Text(verbatim: String(code)) }
                 }
             }
-        case .requestTimedOut: Text("iPhone did not reply in time.")
+        case .requestTimedOut: Text("No reply was received in time.")
         case .ready: Text("Refresh complete")
         }
     }

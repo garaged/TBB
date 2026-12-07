@@ -37,7 +37,7 @@
 "Connection failed. Try again." = "Falló la conexión. Inténtalo de nuevo.";
 "Watch connection failed." = "Falló la conexión del reloj.";
 "Error code" = "Código de error";
-"iPhone did not reply in time." = "El iPhone no respondió a tiempo.";
+"No reply was received in time." = "No se recibió una respuesta a tiempo.";
 "Refresh complete" = "Actualización completa";
 "Unable to save pending transactions" = "No se pudieron guardar los movimientos pendientes";
 "OK" = "Aceptar";
