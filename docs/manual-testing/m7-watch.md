@@ -24,7 +24,7 @@ Debug simulator builds also send two small, nonfinancial reply probes per Watch 
 
 ## Physical-device checklist
 
-1. With an unlocked foreground phone, select a private budget containing an account, an expense category, an income category, and budget plans. Refresh on Watch. Verify the selected budget name, update time, budget status and amounts against the iPhone for the same period.
+1. Confirm TBB appears in the iPhone's Watch app and the activated TBB iPhone session reports the Watch app installed. With an unlocked foreground phone, select a private budget containing an account, an expense category, an income category, and budget plans. Refresh on Watch. Verify the selected budget name, update time, budget status and amounts against the iPhone for the same period.
 2. Record an expense and an income from Watch. Check account, category, exact amount, occurrence date and space on iPhone. Confirm each is recorded once and its pending status clears only after confirmation.
 3. Disconnect the phone after loading Watch data, save a capture, and verify the Watch reports it pending. Confirm the Watch app remains responsive to scrolling and taps when connectivity fails. Restart the Watch app; reconnect and refresh. Verify the capture is retained and appears exactly once on iPhone. Repeat with connectivity interrupted during acknowledgement.
 4. Change the phone's selected budget after entering a Watch capture. Verify it remains associated with its original space. Repeat with a writable household space and with access removed or read-only; the latter must not write to another budget.

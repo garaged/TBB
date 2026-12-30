@@ -6,6 +6,7 @@ Record a transaction quickly and inspect the selected budget's current status on
 
 ## Acceptance criteria
 
+- The iPhone build embeds the Watch companion in its Watch content directory, with matching companion identifiers; an independently installed Watch app must register with the paired iPhone before synchronization is accepted.
 - The Watch app is an iPhone companion, not a Watch-only or independently installed product. A temporarily unreachable iPhone does not discard pending captures.
 - The Watch app presents a focused expense or income capture flow with an explicit budget space, account, category, positive amount, currency and occurrence time. It uses integer minor units and the ledger's existing validation rules. No transaction is reported as saved until its state is accurately described to the user.
 - Capture and synchronization preserve the originally selected space and stable transaction identity. Retries, repeated delivery and interrupted acknowledgements must not create duplicates, overwrite unrelated transactions, or resurrect deleted transactions. Invalid, inaccessible, removed or read-only destinations are rejected visibly and recoverably; a transaction is never redirected into a different space.

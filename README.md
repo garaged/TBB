@@ -26,7 +26,7 @@ open TBB.xcodeproj
 
 After switching branches or pulling updates, close the project in Xcode and run `make project && open TBB.xcodeproj`. Git ignores the generated project, so an older copy can omit newly added Swift files from the build. The command also renders the app icon from `IconSource.svg`.
 
-The generated project includes the iPhone/iPad app and its watchOS companion. The project command adjusts the generated Watch embed phase for modern Xcode.
+The generated project includes the iPhone/iPad app and its watchOS companion. XcodeGen embeds the Watch app in the iPhone app's Watch content directory.
 
 ## Apple Watch
 

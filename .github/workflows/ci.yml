@@ -47,7 +47,8 @@ jobs:
       - name: Verify embedded Watch app and Spanish resources
         run: |
           app="$RUNNER_TEMP/tbb-derived/Build/Products/Debug-iphonesimulator/TBB.app"
-          watch="$app/PlugIns/TBBWatch.app"
+          watch="$app/Watch/TBBWatch.app"
+          test ! -d "$app/PlugIns/TBBWatch.app"
           test -d "$watch"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$watch/Info.plist")" = "org.garaged.TBB.watchkitapp"
           test "$(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$watch/Info.plist")" = "org.garaged.TBB"

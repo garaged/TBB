@@ -11,7 +11,6 @@ ci: spec-check localization-check
 project:
 	bash scripts/generate-app-icon.sh
 	xcodegen generate
-	python3 scripts/ensure-watch-embedding.py
 
 test-evidence:
 	@bash scripts/test-evidence.sh
