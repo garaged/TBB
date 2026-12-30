@@ -1,6 +1,171 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Open and unlock TBB on the paired iPhone and select a budget. On Watch, refresh, show amounts, then add an expense or income. A pending transaction is queued until the iPhone confirms it; check Needs attention if delivery is rejected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre y desbloquea TBB en el iPhone enlazado y selecciona un presupuesto. En el Watch, actualiza, muestra los importes y agrega un gasto o ingreso. Un movimiento pendiente espera hasta que el iPhone lo confirme; revisa Requiere atención si se rechaza el envío."
+          }
+        }
+      }
+    },
+    "The eye hides amounts on this device; it does not encrypt or change shared records. Use the lock to configure local protection. The backup password is separate from the app lock.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ojo oculta importes en este dispositivo; no cifra ni cambia los registros compartidos. Usa el candado para configurar la protección local. La contraseña del respaldo es distinta del bloqueo de la app."
+          }
+        }
+      }
+    },
+    "In Household, export the selected budget. Password encryption protects the file; keep the backup password safe. Restore previews a file and creates a separate private copy without replacing existing budgets.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Hogar, exporta el presupuesto seleccionado. El cifrado con contraseña protege el archivo; guarda bien la contraseña. Restaurar muestra una vista previa y crea una copia privada sin reemplazar los presupuestos existentes."
+          }
+        }
+      }
+    },
+    "In Household, select or create a budget space. The owner can share it through iCloud and manage participants. Changes appear as iCloud syncs; use Refresh household data to reload the local view.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Hogar, selecciona o crea un presupuesto. La persona propietaria puede compartirlo mediante iCloud y administrar participantes. Los cambios aparecen al sincronizar iCloud; usa Actualizar datos del hogar para recargar la vista local."
+          }
+        }
+      }
+    },
+    "Using Apple Watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar Apple Watch"
+          }
+        }
+      }
+    },
+    "Privacy and security": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacidad y seguridad"
+          }
+        }
+      }
+    },
+    "Backups and restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respaldos y restauración"
+          }
+        }
+      }
+    },
+    "Household and sharing": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hogar y uso compartido"
+          }
+        }
+      }
+    },
+    "4. Use Dashboard to review activity by period. Use the eye to hide amounts on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. Usa el Panel para revisar la actividad por periodo. Usa el ojo para ocultar importes en este dispositivo."
+          }
+        }
+      }
+    },
+    "3. In Budgets, add expense categories and plans. Each plan tracks spending in its category and carries its balance forward.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. En Presupuestos, agrega categorías de gastos y planes. Cada plan registra el gasto de su categoría y traslada el saldo al siguiente periodo."
+          }
+        }
+      }
+    },
+    "2. Record an expense or income. Choose its account and category, then save.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Registra un gasto o ingreso. Elige su cuenta y categoría y guarda."
+          }
+        }
+      }
+    },
+    "1. In Overview, add an account with its opening balance.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. En Resumen, agrega una cuenta con su saldo inicial."
+          }
+        }
+      }
+    },
+    "More help": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más ayuda"
+          }
+        }
+      }
+    },
+    "Get started": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primeros pasos"
+          }
+        }
+      }
+    },
+    "How to use TBB": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo usar TBB"
+          }
+        }
+      }
+    },
     "TBB could not update that budget. Check the category and amount.": {
       "extractionState": "manual",
       "localizations": {

@@ -44,3 +44,21 @@ public struct WatchSnapshot: Codable, Equatable, Sendable {
             budgets.allSatisfy { now < $0.periodEnd }
     }
 }
+
+/// Only unambiguous, eligible choices may be selected without user input.
+public enum WatchCaptureDefaults {
+    public static func account(in snapshot: WatchSnapshot) -> UUID? {
+        snapshot.accounts.count == 1 ? snapshot.accounts.first?.id : nil
+    }
+
+    public static func category(in snapshot: WatchSnapshot, kind: LedgerTransactionKind) -> UUID? {
+        let categoryKind: CategoryKind
+        switch kind {
+        case .expense: categoryKind = .expense
+        case .income: categoryKind = .income
+        case .transfer: return nil
+        }
+        let choices = snapshot.categories.filter { $0.kind == categoryKind }
+        return choices.count == 1 ? choices.first?.id : nil
+    }
+}

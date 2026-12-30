@@ -17,6 +17,10 @@ struct LedgerHomeView: View {
                     .accessibilityLabel(privacyMode == .concealed ? String(localized: "Amounts hidden") : totalBalanceText)
             } header: { Text("Available") }
 
+            Section {
+                NavigationLink { TBBGuideView() } label: { Label("How to use TBB", systemImage: "questionmark.circle") }
+            }
+
             Section("Accounts") {
                 if model.state.accounts.isEmpty {
                     ContentUnavailableView("Add your first account", systemImage: "wallet.bifold", description: Text("Start with cash, checking, savings, or a credit card."))
@@ -137,6 +141,38 @@ struct LedgerHomeView: View {
 
     private func icon(for kind: AccountKind) -> String {
         switch kind { case .cash: "banknote"; case .checking: "building.columns"; case .savings: "archivebox"; case .creditCard: "creditcard" }
+    }
+}
+
+private struct TBBGuideView: View {
+    var body: some View {
+        List {
+            Section("Get started") {
+                Text("1. In Overview, add an account with its opening balance.")
+                Text("2. Record an expense or income. Choose its account and category, then save.")
+                Text("3. In Budgets, add expense categories and plans. Each plan tracks spending in its category and carries its balance forward.")
+                Text("4. Use Dashboard to review activity by period. Use the eye to hide amounts on this device.")
+            }
+            Section("More help") {
+                NavigationLink("Household and sharing") {
+                    guideDetail("Household and sharing", "In Household, select or create a budget space. The owner can share it through iCloud and manage participants. Changes appear as iCloud syncs; use Refresh household data to reload the local view.")
+                }
+                NavigationLink("Backups and restore") {
+                    guideDetail("Backups and restore", "In Household, export the selected budget. Password encryption protects the file; keep the backup password safe. Restore previews a file and creates a separate private copy without replacing existing budgets.")
+                }
+                NavigationLink("Privacy and security") {
+                    guideDetail("Privacy and security", "The eye hides amounts on this device; it does not encrypt or change shared records. Use the lock to configure local protection. The backup password is separate from the app lock.")
+                }
+                NavigationLink("Using Apple Watch") {
+                    guideDetail("Using Apple Watch", "Open and unlock TBB on the paired iPhone and select a budget. On Watch, refresh, show amounts, then add an expense or income. A pending transaction is queued until the iPhone confirms it; check Needs attention if delivery is rejected.")
+                }
+            }
+        }
+        .navigationTitle("How to use TBB")
+    }
+
+    private func guideDetail(_ title: LocalizedStringKey, _ description: LocalizedStringKey) -> some View {
+        List { Text(description) }.navigationTitle(title)
     }
 }
 

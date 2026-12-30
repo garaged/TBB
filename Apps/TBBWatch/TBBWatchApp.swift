@@ -278,18 +278,32 @@ struct WatchHome: View {
         NavigationStack {
             TimelineView(.periodic(from: .now, by: 30)) { timeline in
             List {
-                Button { model.concealed.toggle() } label: {
-                    if model.concealed { Text("Show amounts") } else { Text("Hide amounts") }
-                }
                 if model.confirmed { Text("Saved to iPhone") }
+                if model.pending.contains(where: { $0.status == .needsAttention }) {
+                    Label("Needs attention", systemImage: "exclamationmark.circle")
+                } else if !model.pending.isEmpty {
+                    Label("Waiting for iPhone", systemImage: "clock")
+                }
                 if let snapshot = model.snapshot {
                     Text(snapshot.spaceName).font(.headline)
+                    NavigationLink { WatchCaptureView(model: model, snapshot: snapshot, initialKind: .expense) } label: {
+                        Label("Add expense", systemImage: "minus.circle")
+                    }
+                    NavigationLink { WatchCaptureView(model: model, snapshot: snapshot, initialKind: .income) } label: {
+                        Label("Add income", systemImage: "plus.circle")
+                    }
+                    Button { model.concealed.toggle() } label: {
+                        if model.concealed { Text("Show amounts") } else { Text("Hide amounts") }
+                    }
                     HStack {
                         Text("Updated")
                         Text(snapshot.generatedAt, format: .dateTime.year().month(.abbreviated).day().hour().minute())
                     }.font(.caption)
                     if !snapshot.isFresh(at: timeline.date) { Text("Budget data may be out of date").font(.caption) }
-                    if snapshot.budgets.isEmpty { Text("No budgets") }
+                    if snapshot.budgets.isEmpty {
+                        Text("No budgets")
+                        Text("Add a budget on iPhone.").font(.caption)
+                    }
                     ForEach(snapshot.budgets) { budget in
                         VStack(alignment: .leading) {
                             Text(budget.categoryName)
@@ -304,19 +318,26 @@ struct WatchHome: View {
                             case .quarter: Text("Quarter").font(.caption)
                             case .year: Text("Year").font(.caption)
                             }
+                            Text("Remaining").font(.caption)
                             Text(model.concealed ? "••••" : formatMoney(budget.remainingMinorUnits, snapshot.currencyCode))
                                 .accessibilityLabel(model.concealed ? Text("Amount hidden") : Text(formatMoney(budget.remainingMinorUnits, snapshot.currencyCode)))
                         }
                     }
-                    NavigationLink("Add transaction") { WatchCaptureView(model: model, snapshot: snapshot) }
                 } else {
                     Text("Open TBB on iPhone to refresh")
                 }
+                if !model.pending.isEmpty {
                 Section("Pending") {
                     ForEach(model.pending) { entry in
                         VStack(alignment: .leading) {
                             if entry.status == .pending { Text("Waiting for iPhone") }
                             else { Text("Needs attention") }
+                            if entry.capture.kind == .expense { Text("Expense") }
+                            else { Text("Income") }
+                            if let snapshot = model.snapshot, snapshot.spaceID == entry.capture.spaceID,
+                               let category = snapshot.categories.first(where: { $0.id == entry.capture.categoryID }) {
+                                Text(category.name).font(.caption)
+                            }
                             Text(model.concealed ? "••••" : formatMoney(entry.capture.amount.minorUnits, entry.capture.amount.currencyCode))
                                 .accessibilityLabel(model.concealed ? Text("Amount hidden") : Text(formatMoney(entry.capture.amount.minorUnits, entry.capture.amount.currencyCode)))
                             Text(entry.capture.occurredAt, style: .date).font(.caption)
@@ -327,6 +348,7 @@ struct WatchHome: View {
                             }
                         }
                     }
+                }
                 }
                 Button("Refresh") { model.refresh() }
                 refreshFeedback
@@ -383,11 +405,19 @@ struct WatchCaptureView: View {
     @ObservedObject var model: WatchModel
     let snapshot: WatchSnapshot
     @Environment(\.dismiss) private var dismiss
-    @State private var kind: LedgerTransactionKind = .expense
+    @State private var kind: LedgerTransactionKind
     @State private var amount = ""
     @State private var account: UUID?
     @State private var category: UUID?
     @State private var occurredAt = Date()
+
+    init(model: WatchModel, snapshot: WatchSnapshot, initialKind: LedgerTransactionKind) {
+        self.model = model
+        self.snapshot = snapshot
+        _kind = State(initialValue: initialKind)
+        _account = State(initialValue: WatchCaptureDefaults.account(in: snapshot))
+        _category = State(initialValue: WatchCaptureDefaults.category(in: snapshot, kind: initialKind))
+    }
 
     var body: some View {
         Group {
@@ -403,20 +433,28 @@ struct WatchCaptureView: View {
             Picker("Type", selection: $kind) {
                 Text("Expense").tag(LedgerTransactionKind.expense)
                 Text("Income").tag(LedgerTransactionKind.income)
-            }.onChange(of: kind) { _, _ in category = nil }
+            }.onChange(of: kind) { _, value in
+                category = WatchCaptureDefaults.category(in: snapshot, kind: value)
+            }
             TextField("Amount", text: $amount)
             Text(snapshot.currencyCode)
             Picker("Account", selection: $account) {
                 Text("Choose").tag(Optional<UUID>.none)
                 ForEach(snapshot.accounts) { Text($0.name).tag(Optional($0.id)) }
             }
+            if snapshot.accounts.isEmpty { Text("Add an account on iPhone first.").font(.caption) }
             Picker("Category", selection: $category) {
                 Text("Choose").tag(Optional<UUID>.none)
                 ForEach(snapshot.categories.filter { $0.kind == (kind == .expense ? .expense : .income) }) {
                     Text($0.name).tag(Optional($0.id))
                 }
             }
-            DatePicker("Date", selection: $occurredAt, displayedComponents: [.date, .hourAndMinute])
+            if !snapshot.categories.contains(where: { $0.kind == (kind == .expense ? .expense : .income) }) {
+                Text("Add a matching category on iPhone first.").font(.caption)
+            }
+            DisclosureGroup("Date and time") {
+                DatePicker("Date", selection: $occurredAt, displayedComponents: [.date, .hourAndMinute])
+            }
             Button("Save") {
                 if let account, let category, let value = parseMoney(amount, snapshot.currencyCode),
                    model.enqueue(kind: kind, amount: value, account: account, category: category, occurredAt: occurredAt) { dismiss() }

@@ -1,4 +1,11 @@
 "Show amounts" = "Mostrar importes";
+"Add expense" = "Agregar gasto";
+"Add income" = "Agregar ingreso";
+"Add an account on iPhone first." = "Primero agrega una cuenta en el iPhone.";
+"Add a matching category on iPhone first." = "Primero agrega una categoría correspondiente en el iPhone.";
+"Add a budget on iPhone." = "Agrega un presupuesto en el iPhone.";
+"Remaining" = "Restante";
+"Date and time" = "Fecha y hora";
 "Hide amounts" = "Ocultar importes";
 "Saved to iPhone" = "Guardado en el iPhone";
 "Budget data may be out of date" = "Los datos pueden estar desactualizados";

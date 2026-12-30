@@ -26,6 +26,12 @@ Debug simulator builds also send two small, nonfinancial reply probes per Watch 
 
 Also run the category creation and same-category plan checks in [M4 acceptance](m4-budgets.md) using this M7 branch and the exact PR #8 head. Upgrade both household devices before those checks, because older builds reject multiple plans for the same category and cadence.
 
+UX and guide checks on this exact head:
+
+- Confirm expense and income actions are visible before the budget rows, select the correct initial kind, and remain usable on small and large Watch sizes and with large text. With exactly one eligible account and category, verify they are visible and preselected; with multiple choices verify no arbitrary choice is made. Change kind and verify the category is updated for that kind. Check missing-account and missing-category guidance.
+- Verify the default date/time and edit it when needed. Check that the pending list distinguishes captures, no capture is described as saved until confirmed, offline retry and discard still work, and amount masking also applies to VoiceOver and background snapshots.
+- On iPhone and iPad, open **How to use TBB** from Overview. Follow the short basic workflow and each advanced section, verifying accuracy, navigation, VoiceOver, Dynamic Type, English and Spanish. Recheck household sharing, encrypted backup and restore, and local lock against the guide.
+
 1. Confirm TBB appears in the iPhone's Watch app and the activated TBB iPhone session reports the Watch app installed. With an unlocked foreground phone, select a private budget containing an account, an expense category, an income category, and budget plans. Refresh on Watch. Verify the selected budget name, last-update date and time, budget status and amounts against the iPhone for the same period. Leave the screen visible for at least one minute and verify the timestamp stays unchanged until a new refresh; check that the stale-data warning still appears when appropriate.
 2. Record an expense and an income from Watch. Check account, category, exact amount, occurrence date and space on iPhone. Confirm each is recorded once and its pending status clears only after confirmation.
 3. Disconnect the phone after loading Watch data, save a capture, and verify the Watch reports it pending. Confirm the Watch app remains responsive to scrolling and taps when connectivity fails. Restart the Watch app; reconnect and refresh. Verify the capture is retained and appears exactly once on iPhone. Repeat with connectivity interrupted during acknowledgement.

@@ -11,6 +11,7 @@
 | TBB-SHR-001 | Household sharing | In progress | Space, sync, audit, and two-Apple-Account acceptance tests |
 | TBB-BKP-001 | Backup and restore | Implemented | Compatibility/restore tests and reported M6 simulator acceptance; physical-device validation in M8 |
 | TBB-WAT-001 | Apple Watch companion | In progress | Watch domain, delivery and integration tests; paired-device acceptance |
+| TBB-GUIDE-001 | Practical in-app help | In progress | localization and app builds; M7 device acceptance |
 | TBB-UX-001 | Dashboard time navigation | Implemented | Navigator/insight tests + M3 manual acceptance |
 
 Specifications are normative once accepted. Implementation tasks and tests must cite their IDs.

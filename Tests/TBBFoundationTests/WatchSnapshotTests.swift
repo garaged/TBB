@@ -32,3 +32,28 @@ import Testing
     #expect(snapshot.isFresh(at: now.addingTimeInterval(59)))
     #expect(!snapshot.isFresh(at: now.addingTimeInterval(60)))
 }
+
+@Test func watchCaptureDefaultsOnlyUnambiguousEligibleChoices() throws {
+    let space = BudgetSpace(name: "Home", scope: .privateSpace, role: .owner)
+    let expense = LedgerCategory(name: "Food", kind: .expense)
+    let income = LedgerCategory(name: "Pay", kind: .income)
+    let account = try LedgerAccount(name: "Cash", kind: .cash, currencyCode: "MXN")
+    let now = Date(timeIntervalSince1970: 1_704_067_200)
+    func snapshot(_ accounts: [LedgerAccount], _ categories: [LedgerCategory]) throws -> WatchSnapshot {
+        let state = try LedgerState(baseCurrencyCode: "MXN", accounts: accounts, categories: categories)
+        return WatchSnapshot.make(space: space, state: state, now: now)
+    }
+    let empty = try snapshot([], [])
+    #expect(WatchCaptureDefaults.account(in: empty) == nil)
+    #expect(WatchCaptureDefaults.category(in: empty, kind: .expense) == nil)
+    let single = try snapshot([account], [expense, income])
+    #expect(WatchCaptureDefaults.account(in: single) == account.id)
+    #expect(WatchCaptureDefaults.category(in: single, kind: .expense) == expense.id)
+    #expect(WatchCaptureDefaults.category(in: single, kind: .income) == income.id)
+    #expect(WatchCaptureDefaults.category(in: single, kind: .transfer) == nil)
+    let multiple = try snapshot([account, try LedgerAccount(name: "Bank", kind: .checking, currencyCode: "MXN")],
+                                [expense, income, LedgerCategory(name: "Fuel", kind: .expense)])
+    #expect(WatchCaptureDefaults.account(in: multiple) == nil)
+    #expect(WatchCaptureDefaults.category(in: multiple, kind: .expense) == nil)
+    #expect(WatchCaptureDefaults.category(in: multiple, kind: .income) == income.id)
+}
