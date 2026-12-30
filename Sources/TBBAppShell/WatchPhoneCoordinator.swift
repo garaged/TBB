@@ -7,6 +7,14 @@ import TBBFoundation
 
 private let watchPhoneLog = Logger(subsystem: "org.garaged.TBB", category: "watch-connection")
 
+private func logWatchSessionState(_ session: WCSession) {
+    guard session.activationState == .activated else { return }
+    let paired = session.isPaired
+    let installed = session.isWatchAppInstalled
+    let reachable = session.isReachable
+    watchPhoneLog.notice("Watch session state: paired=\(paired, privacy: .public), installed=\(installed, privacy: .public), reachable=\(reachable, privacy: .public)")
+}
+
 private final class WatchReplyHandler: @unchecked Sendable {
     let callback: ([String: Any]) -> Void
     init(_ callback: @escaping ([String: Any]) -> Void) { self.callback = callback }
@@ -79,7 +87,10 @@ extension WatchPhoneCoordinator: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let succeeded = activationState == .activated && error == nil
         watchPhoneLog.notice("Watch session activated: \(succeeded, privacy: .public)")
+        if succeeded { logWatchSessionState(session) }
     }
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) { logWatchSessionState(session) }
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) { logWatchSessionState(session) }
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
     nonisolated func sessionDidDeactivate(_ session: WCSession) { session.activate() }
 
