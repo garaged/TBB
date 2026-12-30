@@ -284,7 +284,10 @@ struct WatchHome: View {
                 if model.confirmed { Text("Saved to iPhone") }
                 if let snapshot = model.snapshot {
                     Text(snapshot.spaceName).font(.headline)
-                    HStack { Text("Updated"); Text(snapshot.generatedAt, style: .relative) }.font(.caption)
+                    HStack {
+                        Text("Updated")
+                        Text(snapshot.generatedAt, format: .dateTime.year().month(.abbreviated).day().hour().minute())
+                    }.font(.caption)
                     if !snapshot.isFresh(at: timeline.date) { Text("Budget data may be out of date").font(.caption) }
                     if snapshot.budgets.isEmpty { Text("No budgets") }
                     ForEach(snapshot.budgets) { budget in
