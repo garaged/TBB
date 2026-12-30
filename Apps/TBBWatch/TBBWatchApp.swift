@@ -6,6 +6,19 @@ import SwiftUI
 
 private let watchRefreshLog = Logger(subsystem: "org.garaged.TBB.watch", category: "watch-connection")
 
+#if DEBUG && targetEnvironment(simulator)
+private enum WatchSimulatorProbe {
+    nonisolated static func send(using session: WCSession) {
+        session.sendMessage(["rawDiagnosticPing": true], replyHandler: { _ in
+            watchRefreshLog.notice("Raw simulator reply callback invoked.")
+        }, errorHandler: { error in
+            let code = (error as? WCError)?.code.rawValue ?? -1
+            watchRefreshLog.notice("Raw simulator probe error code: \(code, privacy: .public)")
+        })
+    }
+}
+#endif
+
 @main
 struct TBBWatchApp: App {
     @StateObject private var model = WatchModel()
@@ -217,6 +230,7 @@ final class WatchModel: NSObject, ObservableObject {
         if !diagnosticProbeSent {
             diagnosticProbeSent = true
             watchRefreshLog.notice("Starting simulator reply probe.")
+            WatchSimulatorProbe.send(using: session)
             session.sendMessage(
                 ["diagnosticPing": true],
                 replyHandler: WatchMessageCallbacks.replyHandler(
@@ -239,6 +253,13 @@ final class WatchModel: NSObject, ObservableObject {
 }
 
 extension WatchModel: WCSessionDelegate {
+    #if DEBUG && targetEnvironment(simulator)
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if message["directDiagnosticPing"] as? Bool == true {
+            watchRefreshLog.notice("Simulator direct phone message received.")
+        }
+    }
+    #endif
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let succeeded = activationState == .activated && error == nil
         Task { @MainActor [weak self] in self?.activationCompleted(succeeded) }

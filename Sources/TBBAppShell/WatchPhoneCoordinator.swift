@@ -87,6 +87,18 @@ extension WatchPhoneCoordinator: WCSessionDelegate {
                              replyHandler: @escaping ([String: Any]) -> Void) {
         watchPhoneLog.notice("Watch message received.")
         #if DEBUG && targetEnvironment(simulator)
+        if message["rawDiagnosticPing"] as? Bool == true {
+            watchPhoneLog.notice("Raw simulator reply probe received.")
+            replyHandler(["ok": true])
+            watchPhoneLog.notice("Raw simulator reply handler returned.")
+            let reachable = session.isReachable
+            watchPhoneLog.notice("Simulator direct-message reachability: \(reachable, privacy: .public)")
+            if reachable {
+                session.sendMessage(["directDiagnosticPing": true], replyHandler: nil, errorHandler: nil)
+                watchPhoneLog.notice("Simulator direct phone message sent.")
+            }
+            return
+        }
         if message["diagnosticPing"] as? Bool == true {
             watchPhoneLog.notice("Simulator reply probe received.")
             if let data = try? JSONEncoder().encode(WatchPhoneReply.phoneLocked) {

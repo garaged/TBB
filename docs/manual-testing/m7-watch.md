@@ -20,7 +20,7 @@ If refresh does not show a budget, keep the paired iPhone app open and unlocked,
 
 For a simulator connection failure, collect both devices' `watch-connection` logs during the same refresh attempt. The Watch uses subsystem `org.garaged.TBB.watch`; the iPhone uses `org.garaged.TBB`. The events distinguish a received message, invocation and return of the iPhone reply handler, Watch reply decoding and main-actor delivery, and whether the refresh is still current. They deliberately exclude payloads and financial details. A handler returning does not confirm that the other device received its reply.
 
-Debug simulator builds also send one small, nonfinancial reply probe per Watch app launch. It is answered synchronously on the phone delegate queue and is only diagnostic; compare its result with the regular snapshot response. It is excluded from physical-device and release builds.
+Debug simulator builds also send two small, nonfinancial reply probes per Watch app launch. Both are answered synchronously on the phone delegate queue; one uses the normal callback factory and the other uses a separate nonisolated callback. If reachable, the phone also sends a direct nonfinancial message to the Watch. Compare their events with the regular snapshot response. These probes are only diagnostic and are excluded from physical-device and release builds.
 
 ## Physical-device checklist
 
