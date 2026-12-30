@@ -52,3 +52,6 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$watch/Info.plist")" = "org.garaged.TBB.watchkitapp"
           test "$(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$watch/Info.plist")" = "org.garaged.TBB"
           test -s "$watch/es.lproj/Localizable.strings"
+          test -s "$watch/Assets.car"
+          xcrun --sdk iphoneos assetutil --info "$watch/Assets.car" | python3 -c 'import json, sys; assert any(item.get("Name") == "AppIcon" for item in json.load(sys.stdin)), "Watch AppIcon missing from compiled catalog"'
+

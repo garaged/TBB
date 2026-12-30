@@ -30,7 +30,7 @@ Debug simulator builds also send two small, nonfinancial reply probes per Watch 
 4. Change the phone's selected budget after entering a Watch capture. Verify it remains associated with its original space. Repeat with a writable household space and with access removed or read-only; the latter must not write to another budget.
 5. Hide amounts on Watch; inspect budgets, pending captures, VoiceOver, wrist-down and app-switcher snapshots. Background and reopen the app; verify amounts remain concealed until explicitly shown. With a phone password configured, force-quit and relaunch the iPhone app and verify it starts locked. Verify Watch requests do not reveal or commit data until the phone is unlocked.
 6. Verify pending, rejected and stale states are understandable. Test confirmation before discarding a rejected capture. Confirm no financial values appear in notifications or diagnostics.
-7. Exercise VoiceOver, the largest practical text size, reduced motion, English and Spanish. Check the smallest supported Watch screen for clipping or unreachable controls.
+7. Exercise VoiceOver, the largest practical text size, reduced motion, English and Spanish. Check the smallest supported Watch screen for clipping or unreachable controls. Verify the Watch home screen shows the TBB icon and its design is recognizable within the circular mask.
 8. Repeat core iPhone/iPad ledger, privacy, household sharing and backup/restore checks. Confirm a pending Watch capture does not appear in a backup as committed.
 
 No items above have been manually accepted yet.

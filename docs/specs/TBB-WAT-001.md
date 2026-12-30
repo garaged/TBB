@@ -13,6 +13,7 @@ Record a transaction quickly and inspect the selected budget's current status on
 - Privacy Mode masks every displayed money amount, including accessibility output and any glance surface. Privacy is a device-local presentation setting and never changes shared records. Financial content is unavailable when the applicable local protection is locked. Background snapshots and any complication or notification must not leak monetary values.
 - The Watch does not cache or expose financial information beyond what its capture and glance flows require. Secrets, account numbers, amounts and notes are excluded from diagnostic logs and error reports.
 - Watch controls have meaningful VoiceOver labels and values, readable Dynamic Type, adequate contrast and non-color-only status indicators. Core flows work in English and Spanish without changing stored values.
+- The Watch app uses a recognizable TBB icon adapted to the circular Watch presentation.
 - Existing phone and iPad capture, CloudKit sharing and portable backup/restore remain functional. Pending Watch operations are not represented as committed ledger transactions in a backup.
 
 ## Verification design
@@ -25,3 +26,4 @@ Record a transaction quickly and inspect the selected budget's current status on
 ## Status
 
 Implementation is in progress on the M7 draft PR. The current delivery requires both apps to be reachable and the iPhone app to be foreground and unlocked. CI and paired-device acceptance on the final commit remain required.
+

@@ -73,6 +73,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: org.garaged.TBB
         INFOPLIST_KEY_WKApplication: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   TBBFoundationTests:
     type: bundle.unit-test
     platform: iOS
