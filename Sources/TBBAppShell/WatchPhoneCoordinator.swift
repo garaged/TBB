@@ -86,6 +86,18 @@ extension WatchPhoneCoordinator: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                              replyHandler: @escaping ([String: Any]) -> Void) {
         watchPhoneLog.notice("Watch message received.")
+        #if DEBUG && targetEnvironment(simulator)
+        if message["diagnosticPing"] as? Bool == true {
+            watchPhoneLog.notice("Simulator reply probe received.")
+            if let data = try? JSONEncoder().encode(WatchPhoneReply.phoneLocked) {
+                replyHandler(["payload": data])
+            } else {
+                replyHandler([:])
+            }
+            watchPhoneLog.notice("Simulator reply probe handler returned.")
+            return
+        }
+        #endif
         guard let data = message["payload"] as? Data else {
             watchPhoneLog.notice("Watch message had no valid payload.")
             replyHandler([:])

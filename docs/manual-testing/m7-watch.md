@@ -20,6 +20,8 @@ If refresh does not show a budget, keep the paired iPhone app open and unlocked,
 
 For a simulator connection failure, collect both devices' `watch-connection` logs during the same refresh attempt. The Watch uses subsystem `org.garaged.TBB.watch`; the iPhone uses `org.garaged.TBB`. The events distinguish a received message, invocation and return of the iPhone reply handler, Watch reply decoding and main-actor delivery, and whether the refresh is still current. They deliberately exclude payloads and financial details. A handler returning does not confirm that the other device received its reply.
 
+Debug simulator builds also send one small, nonfinancial reply probe per Watch app launch. It is answered synchronously on the phone delegate queue and is only diagnostic; compare its result with the regular snapshot response. It is excluded from physical-device and release builds.
+
 ## Physical-device checklist
 
 1. With an unlocked foreground phone, select a private budget containing an account, an expense category, an income category, and budget plans. Refresh on Watch. Verify the selected budget name, update time, budget status and amounts against the iPhone for the same period.

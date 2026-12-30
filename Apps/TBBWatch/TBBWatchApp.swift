@@ -28,6 +28,9 @@ final class WatchModel: NSObject, ObservableObject {
     private var refreshRetry: Task<Void, Never>?
     private var refreshTimeout: Task<Void, Never>?
     private var lastReachability: Bool?
+    #if DEBUG && targetEnvironment(simulator)
+    private var diagnosticProbeSent = false
+    #endif
 
     override init() {
         super.init()
@@ -210,6 +213,22 @@ final class WatchModel: NSObject, ObservableObject {
             return
         }
         guard session.isReachable else { failure(.unreachable, nil); return }
+        #if DEBUG && targetEnvironment(simulator)
+        if !diagnosticProbeSent {
+            diagnosticProbeSent = true
+            watchRefreshLog.notice("Starting simulator reply probe.")
+            session.sendMessage(
+                ["diagnosticPing": true],
+                replyHandler: WatchMessageCallbacks.replyHandler(
+                    completion: { _ in watchRefreshLog.notice("Simulator reply probe succeeded.") },
+                    failure: { _, _ in watchRefreshLog.notice("Simulator reply probe failed.") }
+                ),
+                errorHandler: WatchMessageCallbacks.errorHandler(
+                    failure: { _, _ in watchRefreshLog.notice("Simulator reply probe failed.") }
+                )
+            )
+        }
+        #endif
         guard let data = try? JSONEncoder().encode(request) else { failure(.invalidResponse, nil); return }
         session.sendMessage(
             ["payload": data],
