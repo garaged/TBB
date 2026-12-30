@@ -185,7 +185,7 @@ public struct LedgerState: Codable, Equatable, Sendable {
     private func validateBudget(_ plan: BudgetPlan, excludingID: UUID?) throws {
         guard plan.plannedMinorUnits > 0 else { throw LedgerError.nonPositiveAmount }
         guard try category(id: plan.categoryID).kind == .expense else { throw LedgerError.wrongCategoryKind }
-        guard !budgets.contains(where: { $0.id != excludingID && $0.categoryID == plan.categoryID && $0.cadence == plan.cadence }) else { throw LedgerError.duplicateBudget }
+        guard !budgets.contains(where: { $0.id == plan.id && $0.id != excludingID }) else { throw LedgerError.duplicateBudget }
     }
 
     private func validatedTransaction(id: UUID, kind: LedgerTransactionKind, amount: Money, accountID: UUID, categoryID: UUID?, counterpartyAccountID: UUID?, occurredAt: Date, note: String) throws -> LedgerTransaction {

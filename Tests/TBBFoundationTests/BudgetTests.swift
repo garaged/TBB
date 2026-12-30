@@ -44,20 +44,37 @@ import Testing
     #expect(BudgetInsights.progress(plan: plan, state: state, anchor: anchor, timeZone: zone).alertState == .exceeded)
 }
 
-@Test func budgetsRejectDuplicatesAndInvalidCategories() throws {
+@Test func budgetsShareCategorySpendingButKeepIndependentLimits() throws {
     var state = try LedgerState(baseCurrencyCode: "MXN")
     let food = LedgerCategory(name: "Food", kind: .expense)
     let salary = LedgerCategory(name: "Salary", kind: .income)
+    let cash = try LedgerAccount(name: "Cash", kind: .cash, currencyCode: "MXN")
+    let now = Date(timeIntervalSince1970: 1_704_067_200)
+    let zone = TimeZone(secondsFromGMT: 0)!
+    try state.addAccount(cash)
     try state.addCategory(food)
     try state.addCategory(salary)
 
-    try state.addBudget(BudgetPlan(categoryID: food.id, cadence: .month, plannedMinorUnits: 1_000))
+    let first = BudgetPlan(categoryID: food.id, cadence: .month, plannedMinorUnits: 1_000, startsAt: now)
+    let second = BudgetPlan(categoryID: food.id, cadence: .month, plannedMinorUnits: 2_000, startsAt: now)
+    try state.addBudget(first)
+    try state.addBudget(second)
+    try state.recordExpense(amount: Money(minorUnits: 300, currencyCode: "MXN"), accountID: cash.id, categoryID: food.id, occurredAt: now)
+    let firstProgress = BudgetInsights.progress(plan: first, state: state, anchor: now, timeZone: zone)
+    let secondProgress = BudgetInsights.progress(plan: second, state: state, anchor: now, timeZone: zone)
+    #expect(firstProgress.spentMinorUnits == 300)
+    #expect(secondProgress.spentMinorUnits == 300)
+    #expect(firstProgress.remainingMinorUnits == 700)
+    #expect(secondProgress.remainingMinorUnits == 1_700)
     #expect(throws: LedgerError.duplicateBudget) {
-        try state.addBudget(BudgetPlan(categoryID: food.id, cadence: .month, plannedMinorUnits: 2_000))
+        try state.addBudget(first)
     }
     #expect(throws: LedgerError.wrongCategoryKind) {
         try state.addBudget(BudgetPlan(categoryID: salary.id, cadence: .month, plannedMinorUnits: 1_000))
     }
+    try state.deleteBudget(id: first.id)
+    #expect(state.budgets == [second])
+    #expect(state.transactions.count == 1)
 }
 
 @Test func decodingM2LedgerSnapshotDefaultsBudgetsToEmpty() throws {

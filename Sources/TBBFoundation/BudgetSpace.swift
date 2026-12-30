@@ -244,9 +244,6 @@ public enum BudgetSpaceProjector {
             guard categories.first(where: { $0.id == plan.categoryID })?.kind == .expense else {
                 throw LedgerError.wrongCategoryKind
             }
-            guard !budgets.contains(where: {
-                $0.id != plan.id && $0.categoryID == plan.categoryID && $0.cadence == plan.cadence
-            }) else { throw LedgerError.duplicateBudget }
             if let index = budgets.firstIndex(where: { $0.id == plan.id }) {
                 budgets[index] = plan
             } else {

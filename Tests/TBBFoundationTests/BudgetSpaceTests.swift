@@ -81,3 +81,20 @@ private func sharedFixture() throws -> (BudgetSpace, LedgerState, LedgerTransact
     )
     return (space, state, transaction)
 }
+
+@Test func sharedProjectionPreservesIndependentPlansForSameCategory() throws {
+    let (space, base, transaction) = try sharedFixture()
+    let categoryID = try #require(transaction.categoryID)
+    let first = BudgetPlan(categoryID: categoryID, cadence: .month, plannedMinorUnits: 1_000, startsAt: transaction.occurredAt)
+    let second = BudgetPlan(categoryID: categoryID, cadence: .month, plannedMinorUnits: 2_000, startsAt: transaction.occurredAt)
+    let device = UUID()
+    let a = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 1, originDeviceID: device, payload: .upsertBudget(first))
+    let b = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 2, originDeviceID: device, payload: .upsertBudget(second))
+    let projection = BudgetSpaceProjector.rebuild(space: space, baseState: base, mutations: [b, a, b])
+    #expect(projection.state.budgets == [first, second])
+    #expect(projection.auditEntries.map(\.disposition) == [.applied, .applied, .ignoredDuplicate])
+    let deleted = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 3, originDeviceID: device, payload: .deleteBudget(first.id))
+    let afterDelete = BudgetSpaceProjector.rebuild(space: space, baseState: base, mutations: [a, b, deleted])
+    #expect(afterDelete.state.budgets == [second])
+    #expect(afterDelete.state.transactions == base.transactions)
+}

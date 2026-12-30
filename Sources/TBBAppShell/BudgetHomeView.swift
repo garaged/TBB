@@ -8,6 +8,7 @@ struct BudgetHomeView: View {
     @State private var cadence: BudgetCadence = .month
     @State private var anchor = Date()
     @State private var showingNewBudget = false
+    @State private var showingNewCategory = false
     @State private var editingBudget: BudgetPlan?
     @State private var budgetPendingDeletion: BudgetPlan?
 
@@ -65,8 +66,22 @@ struct BudgetHomeView: View {
                 Button { showingNewBudget = true } label: { Label("Add budget", systemImage: "plus.circle.fill") }
                     .disabled(model.state.categories.filter { $0.kind == .expense }.isEmpty)
             }
+            Section("Categories") {
+                ForEach(model.state.categories) { category in
+                    HStack {
+                        Text(category.name)
+                        Spacer()
+                        Text(category.kind == .expense ? String(localized: "Expense") : String(localized: "Income"))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Button { showingNewCategory = true } label: { Label("Add category", systemImage: "plus.circle") }
+            }
         }
         .navigationTitle("Budgets")
+        .sheet(isPresented: $showingNewCategory) {
+            CategoryEntryView { name, kind in try model.addCategory(name: name, kind: kind) }
+        }
         .sheet(isPresented: $showingNewBudget) {
             BudgetEntryView(state: model.state, defaultCadence: cadence, privacyMode: privacyMode) { categoryID, cadence, amount, startsAt in
                 model.addBudget(categoryID: categoryID, cadence: cadence, minorUnits: CurrencyFormatter.minorUnits(from: amount), startsAt: startsAt)
@@ -124,6 +139,12 @@ struct BudgetHomeView: View {
             ProgressView(value: Double(min(progress.consumedPermille, 1_000)), total: 1_000)
                 .tint(statusColor(progress.alertState))
             HStack {
+                Text("Limit")
+                Spacer()
+                Text(display(plan.plannedMinorUnits)).monospacedDigit()
+            }
+            .font(.footnote)
+            HStack {
                 Text("Remaining")
                 Spacer()
                 Text(display(progress.remainingMinorUnits)).monospacedDigit()
@@ -149,6 +170,46 @@ struct BudgetHomeView: View {
         case .onTrack: .green
         case .warning: .orange
         case .exceeded: .red
+        }
+    }
+}
+
+private struct CategoryEntryView: View {
+    let onSave: (String, CategoryKind) throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var kind: CategoryKind = .expense
+    @State private var errorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Category name", text: $name)
+                Picker("Type", selection: $kind) {
+                    Text("Expense").tag(CategoryKind.expense)
+                    Text("Income").tag(CategoryKind.income)
+                }
+            }
+            .navigationTitle("New category")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        do {
+                            try onSave(name, kind)
+                            dismiss()
+                        } catch LedgerError.duplicateCategoryName {
+                            errorMessage = String(localized: "A category with this name and type already exists.")
+                        } catch {
+                            errorMessage = String(localized: "TBB could not save that category. Please try again.")
+                        }
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .alert("Could not add category", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+                Button("OK", role: .cancel) { errorMessage = nil }
+            } message: { Text(errorMessage ?? "") }
         }
     }
 }

@@ -70,13 +70,23 @@ final class LedgerViewModel: ObservableObject {
         }
     }
 
+    func addCategory(name: String, kind: CategoryKind) throws {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw CategoryCreationError.emptyName }
+        guard let store, let activeSpace else { throw LedgerPersistenceError.unknownBudgetSpace }
+        var updated = state
+        try updated.addCategory(.init(name: name, kind: kind))
+        try store.saveCategoryChange(updated, in: activeSpace.id)
+        state = updated
+    }
+
     func addBudget(categoryID: UUID, cadence: BudgetCadence, minorUnits: Int64, startsAt: Date) {
         do {
             try state.addBudget(.init(categoryID: categoryID, cadence: cadence, plannedMinorUnits: minorUnits, startsAt: startsAt))
             try persist()
             budgetNotifications.requestAuthorizationAndRefresh(state: state)
         } catch {
-            errorMessage = String(localized: "TBB could not add that budget. Choose an expense category with no existing budget for this cadence.")
+            errorMessage = String(localized: "TBB could not add that budget. Check the category and amount.")
         }
     }
 
@@ -86,7 +96,7 @@ final class LedgerViewModel: ObservableObject {
             try persist()
             budgetNotifications.refresh(state: state)
         } catch {
-            errorMessage = String(localized: "TBB could not update that budget. Choose an expense category with no existing budget for this cadence.")
+            errorMessage = String(localized: "TBB could not update that budget. Check the category and amount.")
         }
     }
 
@@ -375,4 +385,6 @@ final class LedgerViewModel: ObservableObject {
         }
     }
 }
+
+enum CategoryCreationError: Error { case emptyName }
 #endif

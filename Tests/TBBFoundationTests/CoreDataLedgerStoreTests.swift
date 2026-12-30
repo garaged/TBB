@@ -10,6 +10,8 @@ import Testing
     let category = LedgerCategory(name: "Food", kind: .expense)
     try state.addAccount(account)
     try state.addCategory(category)
+    try state.addBudget(BudgetPlan(categoryID: category.id, cadence: .month, plannedMinorUnits: 1_000))
+    try state.addBudget(BudgetPlan(categoryID: category.id, cadence: .month, plannedMinorUnits: 2_000))
     try state.recordExpense(
         amount: Money(minorUnits: 125, currencyCode: "MXN"),
         accountID: account.id,
@@ -60,6 +62,27 @@ import Testing
     let data = try BackupArchive.encode(name: "Travel", ledger: store.load(spaceID: third.id), password: "test")
     let preview = try BackupArchive.preflight(data, password: "test")
     #expect(preview.ledger == third.state)
+    #endif
+}
+
+@Test @MainActor func categoryAndParallelPlansPersistOnlyInSelectedSpace() throws {
+    let store = try CoreDataLedgerStore(inMemory: true)
+    let original = try store.defaultBudgetSpace(baseCurrencyCode: "MXN")
+    let other = try store.createPrivateBudget(name: "Other", baseCurrencyCode: "MXN")
+    var state = try store.load(spaceID: original.id)
+    let category = LedgerCategory(name: "Transport", kind: .expense)
+    try state.addCategory(category)
+    try store.saveCategoryChange(state, in: original.id)
+    try state.addBudget(BudgetPlan(categoryID: category.id, cadence: .month, plannedMinorUnits: 1_000))
+    try state.addBudget(BudgetPlan(categoryID: category.id, cadence: .month, plannedMinorUnits: 2_000))
+    try store.save(state, in: original.id)
+    try store.refreshLocalView()
+    let restored = try store.load(spaceID: original.id)
+    #expect(restored == state)
+    #expect(!(try store.load(spaceID: other.id)).categories.contains(where: { $0.id == category.id }))
+    #if canImport(CryptoKit) && canImport(CommonCrypto) && canImport(Security)
+    let archive = try BackupArchive.encode(name: "Original", ledger: restored, password: "test")
+    #expect(try BackupArchive.preflight(archive, password: "test").ledger == state)
     #endif
 }
 #endif

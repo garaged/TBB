@@ -1,6 +1,105 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "TBB could not update that budget. Check the category and amount.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TBB no pudo actualizar ese presupuesto. Revisa la categoría y el monto."
+          }
+        }
+      }
+    },
+    "TBB could not add that budget. Check the category and amount.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TBB no pudo agregar ese presupuesto. Revisa la categoría y el monto."
+          }
+        }
+      }
+    },
+    "Limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límite"
+          }
+        }
+      }
+    },
+    "TBB could not save that category. Please try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TBB no pudo guardar esa categoría. Inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "A category with this name and type already exists.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya existe una categoría de este tipo con ese nombre."
+          }
+        }
+      }
+    },
+    "Could not add category": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo agregar la categoría"
+          }
+        }
+      }
+    },
+    "New category": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva categoría"
+          }
+        }
+      }
+    },
+    "Category name": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre de la categoría"
+          }
+        }
+      }
+    },
+    "Add category": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar categoría"
+          }
+        }
+      }
+    },
     "%@ budget alert": {
       "extractionState": "manual",
       "localizations": {

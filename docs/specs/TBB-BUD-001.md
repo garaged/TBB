@@ -7,7 +7,9 @@ Let a person plan category spending, understand what remains in each period, and
 ## Acceptance criteria
 
 - Given an expense category, when a person creates a budget with a positive minor-unit amount and cadence, then the plan recurs automatically for each week, month, quarter, or year.
-- Given a category already has a budget for a cadence, when another is created for the same category and cadence, then TBB rejects it without mutating the existing plan.
+- Given a category already has a budget for a cadence, another plan may use the same category and cadence with its own identity, limit, start date, rollover and alerts. Each plan counts the same matching category expenses independently. The list displays each plan's limit, respecting Privacy Mode.
+- Given an active budget space, a person can create an expense or income category by entering a nonblank name. Names remain unique within each category kind, ignoring case; failed saves do not create a visible category.
+- Given multiple plans share a category and cadence, synchronization and backup validation preserve each distinct plan and its identity.
 - Given a budget period ends, when the next period starts, then the full remaining balance—including a deficit—carries into the next period.
 - Given expenses are recorded, edited, or deleted, when a budget projection is read, then its spent, remaining, and alert state are recomputed deterministically from the ledger.
 - Given a person edits a budget, when valid details are saved, then the budget identity is retained; when validation fails, the previous budget remains unchanged.
@@ -23,4 +25,4 @@ Budgets are immutable-ledger projections: they never alter or manufacture transa
 
 ## M4 scope boundary
 
-M4 supports one recurring plan per expense category and cadence, with the approved carry-full-balance rollover policy. Shared household budget notifications, advanced rules, income allocation, and forecasts follow later milestones.
+Recurring plans use the approved carry-full-balance rollover policy. Multiple plans per category and cadence and category creation were added during M7 acceptance. Shared household budget notifications, advanced rules, income allocation, and forecasts follow later milestones.

@@ -14,6 +14,7 @@ public enum LedgerPersistenceError: Error, Equatable, Sendable {
     case invalidBudgetSpaceName
     case budgetSpaceRenameNotAllowed
     case unsavedChanges
+    case budgetSpaceNotWritable
 }
 
 public struct StoredBudgetSpace: Identifiable, Equatable, Sendable {
@@ -266,6 +267,24 @@ public final class CoreDataLedgerStore {
     public func save(_ state: LedgerState) throws {
         let space = try defaultSpace(baseCurrencyCode: state.baseCurrencyCode)
         try save(state, in: try requiredSpaceID(space))
+    }
+
+    /// Save a new category without leaving pending mutations after a failed save.
+    public func saveCategoryChange(_ state: LedgerState, in spaceID: UUID) throws {
+        guard !container.viewContext.hasChanges else { throw LedgerPersistenceError.unsavedChanges }
+        let space = try managedSpace(id: spaceID)
+        #if canImport(CloudKit)
+        if let cloud = container as? NSPersistentCloudKitContainer,
+           !cloud.canUpdateRecord(forManagedObjectWith: space.objectID) {
+            throw LedgerPersistenceError.budgetSpaceNotWritable
+        }
+        #endif
+        do {
+            try save(state, in: spaceID)
+        } catch {
+            container.viewContext.rollback()
+            throw error
+        }
     }
 
     public func save(_ state: LedgerState, in spaceID: UUID) throws {

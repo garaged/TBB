@@ -7,6 +7,7 @@
 | Privacy masking is global/local | — | TBB-SEC-001 | UI/accessibility tests |
 | Deterministic financial values | — | TBB-DAT-001, TBB-CUR-001 | property tests |
 | Ledger rejects invalid mutations | — | TBB-DAT-001 | ledger unit tests |
+| Independent category plans and category creation | — | TBB-BUD-001 | BudgetTests, BudgetSpaceTests, BackupLedgerValidationTests, CoreDataLedgerStoreTests, WatchSnapshotTests; [device checklist](manual-testing/m4-budgets.md) |
 | Currency/rate history never changes silently | — | TBB-CUR-001 | multi-currency fixtures |
 | Localization changes presentation, not meaning | — | TBB-I18N-001 | catalog and format-placeholder checks, localized device acceptance, locale/time-zone/UI tests |
 | Recoverable encrypted backups | — | TBB-BKP-001 | BackupArchiveTests (v1/v2 fixtures, tamper, bounds), BackupLedgerValidationTests, BackupRestoreStoreTests (rollback and isolation), [device checklist](manual-testing/m6-backup-restore.md) |
