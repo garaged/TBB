@@ -1,10 +1,7 @@
 import Combine
 import Foundation
-import os
 import SwiftUI
 @preconcurrency import WatchConnectivity
-
-private let watchConnectionLog = Logger(subsystem: "org.garaged.TBB.watch", category: "watch-connection")
 
 @main
 struct TBBWatchApp: App {
@@ -206,17 +203,11 @@ final class WatchModel: NSObject, ObservableObject {
         }
         guard session.isReachable else { failure(.unreachable, nil); return }
         guard let data = try? JSONEncoder().encode(request) else { failure(.invalidResponse, nil); return }
-        session.sendMessage(["payload": data], replyHandler: { message in
-            guard let data = message["payload"] as? Data,
-                  let reply = try? JSONDecoder().decode(WatchPhoneReply.self, from: data) else {
-                Task { @MainActor in failure(.invalidResponse, nil) }; return
-            }
-            Task { @MainActor in completion(reply) }
-        }, errorHandler: { error in
-            let code = (error as? WCError)?.code.rawValue
-            watchConnectionLog.notice("WatchConnectivity error code: \(code ?? -1, privacy: .public)")
-            Task { @MainActor in failure(.transportFailure, code) }
-        })
+        session.sendMessage(
+            ["payload": data],
+            replyHandler: WatchMessageCallbacks.replyHandler(completion: completion, failure: failure),
+            errorHandler: WatchMessageCallbacks.errorHandler(failure: failure)
+        )
     }
 }
 
