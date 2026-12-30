@@ -1,7 +1,10 @@
 import Combine
 import Foundation
+import os
 import SwiftUI
 @preconcurrency import WatchConnectivity
+
+private let watchRefreshLog = Logger(subsystem: "org.garaged.TBB.watch", category: "watch-connection")
 
 @main
 struct TBBWatchApp: App {
@@ -96,6 +99,7 @@ final class WatchModel: NSObject, ObservableObject {
 
     private func performRefresh(attempt: Int) {
         guard active else { return }
+        watchRefreshLog.notice("Watch refresh started.")
         refreshTimeout?.cancel()
         let id = refreshTracker.begin()
         refreshStatus = refreshTracker.status
@@ -127,7 +131,11 @@ final class WatchModel: NSObject, ObservableObject {
 
     @discardableResult
     private func finishRefresh(_ id: UUID, status: WatchRefreshStatus, attempt: Int, errorCode: Int? = nil) -> Bool {
-        guard refreshTracker.finish(id, status: status) else { return false }
+        guard refreshTracker.finish(id, status: status) else {
+            watchRefreshLog.notice("Watch refresh result ignored because the request is no longer current.")
+            return false
+        }
+        watchRefreshLog.notice("Watch refresh completed with status: \(String(describing: status), privacy: .public)")
         refreshTimeout?.cancel()
         refreshStatus = refreshTracker.status
         connectionErrorCode = errorCode

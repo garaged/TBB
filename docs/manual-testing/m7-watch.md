@@ -18,6 +18,8 @@ Simulator checks help find problems before physical acceptance; they do not repl
 
 If refresh does not show a budget, keep the paired iPhone app open and unlocked, tap **Refresh**, and scroll below the button to read the connection status. Allow a few seconds for bounded retries. Record the exact status and any displayed WatchConnectivity error code; do not include financial values. The app distinguishes its own request timeout from a WatchConnectivity error and stops automatic retries after the bounded retry limit. The iPhone writes only redacted connection events to subsystem `org.garaged.TBB`, category `watch-connection`. Rebuild and run both the iPhone and Watch apps from the same PR head before retesting, since the connection protocol may change between builds.
 
+For a simulator connection failure, collect both devices' `watch-connection` logs during the same refresh attempt. The Watch uses subsystem `org.garaged.TBB.watch`; the iPhone uses `org.garaged.TBB`. The events distinguish a received message, invocation and return of the iPhone reply handler, Watch reply decoding and main-actor delivery, and whether the refresh is still current. They deliberately exclude payloads and financial details. A handler returning does not confirm that the other device received its reply.
+
 ## Physical-device checklist
 
 1. With an unlocked foreground phone, select a private budget containing an account, an expense category, an income category, and budget plans. Refresh on Watch. Verify the selected budget name, update time, budget status and amounts against the iPhone for the same period.

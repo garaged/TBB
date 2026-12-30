@@ -100,7 +100,9 @@ extension WatchPhoneCoordinator: WCSessionDelegate {
             }
             watchPhoneLog.notice("Sending Watch response.")
             handler.callback(["payload": response])
+            watchPhoneLog.notice("Watch response handler returned.")
         }
     }
 }
 #endif
+

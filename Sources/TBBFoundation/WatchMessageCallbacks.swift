@@ -16,12 +16,26 @@ public enum WatchMessageCallbacks {
         failure: @escaping @MainActor @Sendable (WatchRefreshStatus, Int?) -> Void
     ) -> @Sendable ([String: Any]) -> Void {
         { @Sendable message in
+            #if canImport(os)
+            watchMessageLog.notice("Watch reply callback invoked.")
+            #endif
             guard let data = message["payload"] as? Data,
                   let reply = try? JSONDecoder().decode(WatchPhoneReply.self, from: data) else {
+                #if canImport(os)
+                watchMessageLog.notice("Watch reply could not be decoded.")
+                #endif
                 Task { @MainActor in failure(.invalidResponse, nil) }
                 return
             }
-            Task { @MainActor in completion(reply) }
+            #if canImport(os)
+            watchMessageLog.notice("Watch reply decoded.")
+            #endif
+            Task { @MainActor in
+                #if canImport(os)
+                watchMessageLog.notice("Watch reply delivered to main actor.")
+                #endif
+                completion(reply)
+            }
         }
     }
 
