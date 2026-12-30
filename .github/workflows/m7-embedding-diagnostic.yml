@@ -1,0 +1,58 @@
+name: M7 embedding investigation
+on:
+  pull_request:
+jobs:
+  compare:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect Xcode Watch template metadata
+        run: |
+          python3 - <<'PY'
+          import pathlib, plistlib
+          import subprocess
+          root = pathlib.Path(subprocess.check_output(["xcode-select", "-p"], text=True).strip())
+          bases = [root / "Platforms/WatchOS.platform/Developer/Library/Xcode/Templates",
+                   root / "Library/Xcode/Templates"]
+          def inspect(value, path, found):
+              if isinstance(value, dict):
+                  for key, item in value.items():
+                      if any(x in str(key).lower() for x in ("producttype", "wkapplication", "wkcompanion", "destination", "dstpath", "dstsubfolder", "watchcontent")):
+                          if not isinstance(item, (dict, list)):
+                              found.append((path + "/" + str(key), item))
+                      inspect(item, path + "/" + str(key), found)
+              elif isinstance(value, list):
+                  for i, item in enumerate(value):
+                      inspect(item, path + "/" + str(i), found)
+          for base in bases:
+              if not base.is_dir():
+                  continue
+              for path in base.rglob("TemplateInfo.plist"):
+                  if "watch" not in str(path).lower():
+                      continue
+                  try:
+                      data = plistlib.loads(path.read_bytes())
+                  except Exception:
+                      continue
+                  found = []
+                  inspect(data, "", found)
+                  if found:
+                      print("TEMPLATE", path.relative_to(root))
+                      for key, value in found:
+                          print(" ", key, repr(value))
+          PY
+      - name: Build using unmodified XcodeGen Watch embedding
+        run: |
+          brew install xcodegen
+          bash scripts/generate-app-icon.sh
+          xcodegen generate
+          set +e
+          xcodebuild -project TBB.xcodeproj -scheme TBB -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/native-watch-embed" build CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/native-watch-build.log" 2>&1
+          status=$?
+          set -e
+          echo "DEFAULT_EMBED_BUILD_EXIT=$status"
+          grep -Ei 'error:|warning:|Foundation extension|ValidateEmbeddedBinary|COPY_PHASE_STRIP' "$RUNNER_TEMP/native-watch-build.log" | tail -n 50 || true
+          for path in "$RUNNER_TEMP/native-watch-embed/Build/Products/Debug-iphonesimulator/TBB.app/Watch/TBBWatch.app" "$RUNNER_TEMP/native-watch-embed/Build/Products/Debug-iphonesimulator/TBB.app/PlugIns/TBBWatch.app"; do
+            if [ -d "$path" ]; then echo "BUILT_WATCH_BUNDLE=$path"; fi
+          done
