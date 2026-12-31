@@ -4,9 +4,32 @@ final class TBBUITests: XCTestCase {
     private let wallet = "account.00000000-0000-0000-0000-000000000001"
     private let spare = "account.00000000-0000-0000-0000-000000000002"
     private let activity = "activity.00000000-0000-0000-0000-000000000004"
+    private var runningApp: XCUIApplication?
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDownWithError() throws {
+        if let runningApp { print("TBB UI hierarchy:\n\(runningApp.debugDescription)") }
+        runningApp = nil
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, downward: Bool = true) {
+        for _ in 0..<6 {
+            if element.exists && element.isHittable { return }
+            let list = app.collectionViews.allElementsBoundByIndex.reversed().first { $0.isHittable }
+            if let list {
+                if downward { list.swipeUp() } else { list.swipeDown() }
+            } else {
+                if downward { app.swipeUp() } else { app.swipeDown() }
+            }
+        }
+    }
 
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
+        runningApp = app
         app.launchEnvironment["TBB_UI_TEST_MODE"] = "1"
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
@@ -23,6 +46,7 @@ final class TBBUITests: XCTestCase {
         name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Test Wallet".count) + "Renamed Wallet")
         app.switches["Archive account"].tap()
         app.buttons["Save"].tap()
+        reveal(app.staticTexts["Archived accounts"], in: app)
         XCTAssertTrue(app.staticTexts["Archived accounts"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons[wallet].label.contains("Renamed Wallet"))
         app.buttons[wallet].tap()
@@ -35,6 +59,7 @@ final class TBBUITests: XCTestCase {
     func testUnusedAccountDeletionCanBeCancelledAndRecovered() {
         let app = launch()
         app.buttons[spare].tap()
+        reveal(app.buttons["account.delete"], in: app)
         app.buttons["account.delete"].tap()
         XCTAssertTrue(app.buttons["account.cancelDelete"].waitForExistence(timeout: 5))
         app.buttons["account.cancelDelete"].tap()
@@ -57,9 +82,9 @@ final class TBBUITests: XCTestCase {
         app.buttons["privacy.toggle"].tap()
         XCTAssertEqual(total.label, "Amounts hidden")
         app.buttons["privacy.toggle"].tap()
-        if !app.buttons[activity].isHittable { app.swipeUp() }
+        reveal(app.buttons[activity], in: app)
         app.buttons[activity].tap()
-        if !app.buttons["activity.delete"].isHittable { app.swipeUp() }
+        reveal(app.buttons["activity.delete"], in: app)
         app.buttons["activity.delete"].tap()
         XCTAssertTrue(app.buttons["activity.cancelDelete"].waitForExistence(timeout: 5))
         app.buttons["activity.cancelDelete"].tap()
@@ -73,17 +98,17 @@ final class TBBUITests: XCTestCase {
 
     func testAddAccountAndEditTransaction() {
         let app = launch()
-        if !app.buttons["account.add"].isHittable { app.swipeUp() }
+        reveal(app.buttons["account.add"], in: app)
         app.buttons["account.add"].tap()
         let name = app.textFields["account.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap(); name.typeText("Test New Account")
         app.buttons["Add"].tap()
         XCTAssertTrue(app.staticTexts["Test New Account"].waitForExistence(timeout: 5))
-        if !app.buttons[activity].isHittable { app.swipeUp() }
+        reveal(app.buttons[activity], in: app)
         app.buttons[activity].tap()
         let note = app.textFields["activity.note"]
-        if !note.isHittable { app.swipeUp() }
+        reveal(note, in: app)
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         note.tap()
         note.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Test lunch".count) + "Changed lunch")
@@ -94,19 +119,19 @@ final class TBBUITests: XCTestCase {
     func testRecordExpenseUsingSelectedAccountAndCategory() {
         let app = launch()
         let add = app.buttons["activity.add"]
-        if !add.isHittable { app.swipeUp() }
+        reveal(add, in: app)
         add.tap()
         let amount = app.textFields["activity.amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
         amount.tap(); amount.typeText("12.34")
-        if !app.buttons["activity.account"].isHittable { app.swipeUp() }
+        reveal(app.buttons["activity.account"], in: app)
         app.buttons["activity.account"].tap()
         app.staticTexts["Test Wallet"].tap()
-        if !app.buttons["activity.category"].isHittable { app.swipeUp() }
+        reveal(app.buttons["activity.category"], in: app)
         app.buttons["activity.category"].tap()
         app.staticTexts["Test Food"].tap()
         let note = app.textFields["activity.note"]
-        if !note.isHittable { app.swipeUp() }
+        reveal(note, in: app)
         note.tap(); note.typeText("New UI expense")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["New UI expense"].waitForExistence(timeout: 5))
@@ -116,7 +141,7 @@ final class TBBUITests: XCTestCase {
         let app = launch()
         app.tabBars.buttons["Budgets"].tap()
         let addCategory = app.buttons["category.add"]
-        if !addCategory.isHittable { app.swipeUp() }
+        reveal(addCategory, in: app)
         addCategory.tap()
         let name = app.textFields["category.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -125,7 +150,7 @@ final class TBBUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Test Travel"].waitForExistence(timeout: 5))
         for amount in ["100", "200"] {
             let addBudget = app.buttons["budget.add"]
-            if !addBudget.isHittable { app.swipeDown() }
+            reveal(addBudget, in: app, downward: false)
             addBudget.tap()
             app.buttons["budget.category"].tap()
             app.staticTexts["Test Food"].tap()
