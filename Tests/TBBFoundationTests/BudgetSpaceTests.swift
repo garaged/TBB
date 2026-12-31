@@ -2,6 +2,29 @@ import Foundation
 import Testing
 @testable import TBBFoundation
 
+@Test func sharedAccountDeletionNeverLosesOfflineTransactions() throws {
+    let space = BudgetSpace(name: "Home", scope: .shared, role: .owner)
+    let account = try LedgerAccount(name: "Cash", kind: .cash, currencyCode: "MXN", openingBalanceMinorUnits: 1000)
+    let deleted = try LedgerAccount(id: account.id, name: account.name, kind: account.kind, currencyCode: account.currencyCode, openingBalanceMinorUnits: 1000, isDeleted: true)
+    let category = LedgerCategory(name: "Food", kind: .expense)
+    let base = try LedgerState(baseCurrencyCode: "MXN", accounts: [account], categories: [category])
+    let transaction = LedgerTransaction(kind: .expense, amount: try Money(minorUnits: 300, currencyCode: "MXN"), accountID: account.id, categoryID: category.id, occurredAt: .now)
+    let device = UUID()
+    let removal = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 1, originDeviceID: device, payload: .upsertAccount(deleted))
+    let offline = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 2, originDeviceID: device, payload: .upsertTransaction(transaction))
+    let restored = BudgetSpaceProjector.rebuild(space: space, baseState: base, mutations: [offline, removal, offline])
+    #expect(restored.state.transactions == [transaction])
+    #expect(restored.state.accounts.first?.isArchived == true)
+    #expect(restored.state.accounts.first?.isDeleted == false)
+    #expect(try restored.state.balance(of: account.id).minorUnits == 700)
+    #expect(restored.auditEntries.map(\.disposition) == [.applied, .applied, .ignoredDuplicate])
+    #expect(try BackupLedgerValidator.validate(restored.state) == restored.state)
+    let laterRemoval = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 3, originDeviceID: device, payload: .upsertAccount(deleted))
+    let rejected = BudgetSpaceProjector.rebuild(space: space, baseState: base, mutations: [offline, laterRemoval])
+    #expect(rejected.state.transactions == [transaction])
+    #expect(rejected.auditEntries.last?.disposition == .rejectedInvalid)
+}
+
 @Test func sharedProjectionIsIdempotentAndUsesDeterministicMutationOrder() throws {
     let (space, base, transaction) = try sharedFixture()
     let device = UUID()

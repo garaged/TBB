@@ -28,6 +28,7 @@ Allow an owner to privately share selected household budget spaces with invited 
 - A `BudgetSpace` has a stable UUID, display name, owner/participant role, and private/shared scope. Accounts, categories, transactions, budget plans, and audit entries belong to exactly one space. Cross-space references are rejected.
 - Shared persistence is an append-only mutation log plus a derived ledger projection. Each mutation has a stable UUID, space ID, operation payload, origin device ID, and logical timestamp. Mutation UUID makes the log idempotent.
 - Rebuild order is `(logicalTimestamp, mutationUUID)`. A later ordered mutation wins for the same field or record. Deletes are tombstones; earlier or duplicate updates cannot resurrect them. Audit entries preserve identifiers and redacted metadata, never transaction amounts or notes.
+- Account archive and logical-delete flags travel inside existing account upserts. A transaction ordered after a deletion marker restores the referenced account as archived so offline work is not lost. Update all household devices before using these flags; old clients do not honor them.
 - CloudKit is an Apple service dependency, not a TBB central server. TBB uses private and shared databases only; it stores no financial records in a public database and creates no TBB identity.
 - A local TBB password or Face ID protects only that device; it never grants or revokes CloudKit access.
 

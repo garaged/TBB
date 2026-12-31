@@ -2,6 +2,18 @@ import Foundation
 import Testing
 @testable import TBBFoundation
 
+@Test func watchCaptureRejectsArchivedAndDeletedAccountsWithoutLosingIdempotence() throws {
+    let (space, state, account, category) = try watchFixture()
+    let capture = WatchCapture(spaceID: space.id, kind: .expense, amount: try Money(minorUnits: 50, currencyCode: "MXN"), accountID: account.id, categoryID: category.id, occurredAt: .now)
+    for deleted in [false, true] {
+        var copy = state
+        try copy.updateAccount(LedgerAccount(id: account.id, name: account.name, kind: account.kind, currencyCode: account.currencyCode, isArchived: !deleted, isDeleted: deleted))
+        #expect(WatchSnapshot.make(space: space, state: copy, now: .now).accounts.isEmpty)
+        #expect(WatchCaptureValidator.evaluate(capture, in: space, state: copy, canWrite: true, processedCaptureIDs: []) == .invalid)
+        #expect(WatchCaptureValidator.evaluate(capture, in: space, state: copy, canWrite: true, processedCaptureIDs: [capture.id]) == .alreadyProcessed)
+    }
+}
+
 @Test func watchCaptureUsesLedgerValidationAndStableIdentity() throws {
     let (space, state, account, category) = try watchFixture()
     let id = UUID()

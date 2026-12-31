@@ -42,6 +42,7 @@ public enum WatchCaptureValidator {
         guard capture.spaceID == space.id else { return .wrongSpace }
         guard canWrite else { return .notWritable }
         if processedCaptureIDs.contains(capture.id) { return .alreadyProcessed }
+        guard state.activeAccounts.contains(where: { $0.id == capture.accountID }) else { return .invalid }
         guard !state.transactions.contains(where: { $0.id == capture.id }) else { return .identityConflict }
         guard capture.kind == .expense || capture.kind == .income else { return .invalid }
         let transaction = LedgerTransaction(id: capture.id, kind: capture.kind, amount: capture.amount,

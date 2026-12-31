@@ -25,6 +25,33 @@ import Testing
     #expect(restored == state)
     #expect(try restored.balance(of: account.id).minorUnits == 375)
 }
+
+@Test @MainActor func accountUpdateReloadsCurrentSpaceAndRefusesReferencedDeletion() throws {
+    let store = try CoreDataLedgerStore(inMemory: true)
+    let space = try store.defaultBudgetSpace(baseCurrencyCode: "MXN")
+    var original = try store.load(spaceID: space.id)
+    let account = try LedgerAccount(name: "Cash", kind: .cash, currencyCode: "MXN")
+    let category = LedgerCategory(name: "Food", kind: .expense)
+    try original.addAccount(account); try original.addCategory(category)
+    try store.save(original, in: space.id)
+    var changed = try store.load(spaceID: space.id)
+    try changed.recordExpense(amount: Money(minorUnits: 100, currencyCode: "MXN"), accountID: account.id, categoryID: category.id, occurredAt: .now)
+    try store.save(changed, in: space.id)
+    let deleted = try LedgerAccount(id: account.id, name: account.name, kind: account.kind, currencyCode: account.currencyCode, isDeleted: true)
+    #expect(throws: LedgerError.accountInUse) { try store.updateAccount(deleted, in: space.id) }
+    let archived = try LedgerAccount(id: account.id, name: account.name, kind: account.kind, currencyCode: account.currencyCode, isArchived: true)
+    let updated = try store.updateAccount(archived, in: space.id)
+    #expect(updated.transactions.count == 1)
+    try store.refreshLocalView()
+    #expect(try store.load(spaceID: space.id) == updated)
+    #if canImport(CryptoKit) && canImport(CommonCrypto) && canImport(Security)
+    let backup = try BackupArchive.encode(name: "Household", ledger: updated, password: "test")
+    let preview = try BackupArchive.preflight(backup, password: "test")
+    #expect(preview.ledger == updated)
+    let restored = try store.restorePrivateCopy(preview, name: "Recovered")
+    #expect(try store.load(spaceID: restored) == updated)
+    #endif
+}
 #endif
 
 #if canImport(CoreData)

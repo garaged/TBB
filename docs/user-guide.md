@@ -7,6 +7,10 @@
 3. In **Budgets**, add expense categories and recurring plans. Plans count their category's expenses; unused or overspent amounts carry forward. Multiple plans can track the same category with different limits.
 4. Use **Dashboard** to explore activity by period. The eye hides amounts on this device.
 
+Tap an account in Overview to change its name, type or opening balance. Archive an account to keep its balance and history while removing it from new transaction choices. Accounts with transaction history cannot be deleted; an unused account can be deleted after confirmation. Deleted account records and names are retained for synchronization safety. Tap an activity to edit or delete it.
+
+Update every household device before using account archive or deletion: older versions do not honor these statuses. A pending Watch capture aimed at an unavailable account needs attention rather than being sent to another account.
+
 ## Household and sharing
 
 In **Household**, select or create a budget space. An owner can share a space using iCloud and manage participants. iCloud synchronizes changes; **Refresh household data** reloads the local view. Update all participating TBB installations before using multiple plans for the same category and cadence.

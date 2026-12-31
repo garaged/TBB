@@ -70,6 +70,16 @@ final class LedgerViewModel: ObservableObject {
         }
     }
 
+    func updateAccount(_ account: LedgerAccount, name: String, kind: AccountKind,
+                       openingBalanceMinorUnits: Int64, isArchived: Bool, isDeleted: Bool = false) throws {
+        guard let store, let activeSpace else { throw LedgerPersistenceError.unknownBudgetSpace }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw CategoryCreationError.emptyName }
+        let changed = try LedgerAccount(id: account.id, name: trimmed, kind: kind, currencyCode: account.currencyCode,
+            openingBalanceMinorUnits: openingBalanceMinorUnits, isArchived: isArchived, isDeleted: isDeleted)
+        state = try store.updateAccount(changed, in: activeSpace.id)
+    }
+
     func addCategory(name: String, kind: CategoryKind) throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw CategoryCreationError.emptyName }
@@ -149,13 +159,17 @@ final class LedgerViewModel: ObservableObject {
         }
     }
 
-    func delete(transactionID: UUID) {
+    @discardableResult
+    func delete(transactionID: UUID) -> Bool {
         do {
-            try state.deleteTransaction(id: transactionID)
-            try persist()
+            guard let store, let activeSpace else { throw LedgerPersistenceError.unknownBudgetSpace }
+            state = try store.deleteTransaction(id: transactionID, in: activeSpace.id)
             budgetNotifications.refresh(state: state)
+            errorMessage = nil
+            return true
         } catch {
             errorMessage = String(localized: "TBB could not delete that transaction.")
+            return false
         }
     }
 

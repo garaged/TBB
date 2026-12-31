@@ -30,7 +30,7 @@ public struct WatchSnapshot: Codable, Equatable, Sendable {
                 periodEnd: progress.range.endExclusive)
         }
         // Opening balances are financial data that capture does not need.
-        let accounts = state.accounts.compactMap { account in
+        let accounts = state.activeAccounts.compactMap { account in
             try? LedgerAccount(id: account.id, name: account.name, kind: account.kind,
                                currencyCode: account.currencyCode)
         }

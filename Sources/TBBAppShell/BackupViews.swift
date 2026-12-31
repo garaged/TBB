@@ -174,7 +174,7 @@ struct BackupRestoreView: View {
                     }
                     LabeledContent("Archived budget", value: preview.name)
                     LabeledContent("Currency", value: preview.ledger.baseCurrencyCode)
-                    LabeledContent("Accounts", value: preview.ledger.accounts.count.formatted())
+                    LabeledContent("Accounts", value: preview.ledger.accounts.filter { !$0.isDeleted }.count.formatted())
                     LabeledContent("Categories", value: preview.ledger.categories.count.formatted())
                     LabeledContent("Transactions", value: preview.ledger.transactions.count.formatted())
                     LabeledContent("Budget plans", value: preview.ledger.budgets.count.formatted())

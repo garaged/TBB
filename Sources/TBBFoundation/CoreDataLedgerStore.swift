@@ -287,6 +287,25 @@ public final class CoreDataLedgerStore {
         }
     }
 
+    /// Re-read the selected space before applying an account change.
+    public func updateAccount(_ account: LedgerAccount, in spaceID: UUID) throws -> LedgerState {
+        guard !container.viewContext.hasChanges else { throw LedgerPersistenceError.unsavedChanges }
+        let space = try managedSpace(id: spaceID)
+        var current = try projection(for: space).state
+        try current.updateAccount(account)
+        try saveCategoryChange(current, in: spaceID)
+        return current
+    }
+
+    public func deleteTransaction(id: UUID, in spaceID: UUID) throws -> LedgerState {
+        guard !container.viewContext.hasChanges else { throw LedgerPersistenceError.unsavedChanges }
+        let space = try managedSpace(id: spaceID)
+        var current = try projection(for: space).state
+        try current.deleteTransaction(id: id)
+        try saveCategoryChange(current, in: spaceID)
+        return current
+    }
+
     public func save(_ state: LedgerState, in spaceID: UUID) throws {
         let space = try managedSpace(id: spaceID)
         let current = try projection(for: space).state
