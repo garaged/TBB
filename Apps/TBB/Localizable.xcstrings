@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "This removes the account from view and totals. Its record is kept for sync; pending Watch transactions may need attention.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto quita la cuenta de la vista y de los totales. Su registro se conserva para sincronizar; los movimientos pendientes del Watch pueden requerir atención."
+          }
+        }
+      }
+    },
     "TBB could not restore that account. Please try again.": {
       "extractionState": "manual",
       "localizations": {

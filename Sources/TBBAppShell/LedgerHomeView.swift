@@ -288,7 +288,7 @@ private struct AccountEditView: View {
                 Button("Delete account", role: .destructive) { save(deleted: true) }
                 Button("Cancel", role: .cancel) { }
             } message: {
-                Text("This removes the account from view and totals. Its name is kept for sync; pending Watch transactions may need attention.")
+                Text("This removes the account from view and totals. Its record is kept for sync; pending Watch transactions may need attention.")
             }
             .alert("Could not update account", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("OK", role: .cancel) { errorMessage = nil }
