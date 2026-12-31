@@ -9,6 +9,9 @@ final class BudgetNotificationCoordinator {
     private let deliveredAlertKeysKey = "tbb.delivered-budget-alert-keys"
 
     func requestAuthorizationAndRefresh(state: LedgerState) {
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        guard !TBBUITestMode.enabled else { return }
+        #endif
         Task {
             #if canImport(UserNotifications)
             let center = UNUserNotificationCenter.current()
@@ -20,6 +23,9 @@ final class BudgetNotificationCoordinator {
     }
 
     func refresh(state: LedgerState) {
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        guard !TBBUITestMode.enabled else { return }
+        #endif
         Task {
             #if canImport(UserNotifications)
             await scheduleAlerts(state: state, center: UNUserNotificationCenter.current())

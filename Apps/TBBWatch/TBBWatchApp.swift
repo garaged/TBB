@@ -35,7 +35,7 @@ final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var refreshStatus: WatchRefreshStatus = .idle
     @Published private(set) var connectionErrorCode: Int?
     private var store: WatchOutboxStore?
-    private var sending = Set<UUID>()
+    private var delivery: WatchPendingDelivery?
     private var refreshTracker = WatchRefreshTracker()
     private var active = false
     private var refreshRetry: Task<Void, Never>?
@@ -54,8 +54,10 @@ final class WatchModel: NSObject, ObservableObject {
             var values = URLResourceValues()
             values.isExcludedFromBackup = true
             try resourceURL.setResourceValues(values)
-            store = try WatchOutboxStore(fileURL: directory.appendingPathComponent("watch-outbox.json"))
-            pending = store?.outbox.entries ?? []
+            let outbox = try WatchOutboxStore(fileURL: directory.appendingPathComponent("watch-outbox.json"))
+            store = outbox
+            delivery = WatchPendingDelivery(store: outbox)
+            pending = outbox.outbox.entries
         } catch { self.error = true }
         if WCSession.isSupported() {
             WCSession.default.delegate = self
@@ -193,26 +195,20 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     private func sendPending() {
-        guard active, WCSession.isSupported(), WCSession.default.isReachable, sending.count < 4 else { return }
-        let batch = pending.filter { $0.status == .pending && !sending.contains($0.id) }
-            .prefix(4 - sending.count)
-        for entry in batch {
-            sending.insert(entry.id)
-            let capture = entry.capture
+        guard active, WCSession.isSupported(), WCSession.default.isReachable, let delivery else { return }
+        for capture in delivery.beginBatch() {
             request(.capture(.init(capture: capture)), completion: { [weak self] reply in
-                guard let self else { return }
-                self.sending.remove(capture.id)
-                guard case let .receipt(receipt) = reply else { return }
+                guard let self, let delivery = self.delivery else { return }
                 do {
-                    guard let store = self.store, try store.apply(receipt) else { return }
+                    guard let store = self.store, let result = try delivery.complete(capture.id, reply: reply) else { return }
                     self.pending = store.outbox.entries
-                    if receipt.result == .committed {
+                    if result == .committed {
                         self.confirmed = true
                         self.refresh()
                     }
-                    if receipt.result == .rejected { self.sendPending() }
+                    if result == .rejected { self.sendPending() }
                 } catch { self.error = true }
-            }, failure: { [weak self] _, _ in self?.sending.remove(capture.id) })
+            }, failure: { [weak self] _, _ in self?.delivery?.failed(capture.id) })
         }
     }
 

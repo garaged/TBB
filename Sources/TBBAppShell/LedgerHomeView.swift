@@ -16,6 +16,7 @@ struct LedgerHomeView: View {
             Section {
                 Text(totalBalanceText).font(.system(size: 32, weight: .bold, design: .rounded))
                     .accessibilityLabel(privacyMode == .concealed ? String(localized: "Amounts hidden") : totalBalanceText)
+                    .accessibilityIdentifier("overview.available")
             } header: { Text("Available") }
 
             Section {
@@ -37,9 +38,10 @@ struct LedgerHomeView: View {
                             Text(display(model.balance(for: account))).monospacedDigit()
                         } }.buttonStyle(.plain)
                             .accessibilityHint("Opens account editing")
+                            .accessibilityIdentifier("account.\(account.id.uuidString)")
                     }
                 }
-                Button { showingAccountEntry = true } label: { Label("Add account", systemImage: "plus.circle.fill") }
+                Button { showingAccountEntry = true } label: { Label("Add account", systemImage: "plus.circle.fill") }.accessibilityIdentifier("account.add")
             }
 
             if model.state.accounts.contains(where: { $0.isArchived && !$0.isDeleted }) {
@@ -52,6 +54,7 @@ struct LedgerHomeView: View {
                                 Text(display(model.balance(for: account))).monospacedDigit()
                             }
                         }.buttonStyle(.plain).accessibilityHint("Opens account editing")
+                            .accessibilityIdentifier("account.\(account.id.uuidString)")
                     }
                 }
             }
@@ -81,6 +84,7 @@ struct LedgerHomeView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Opens transaction editing")
+                        .accessibilityIdentifier("activity.\(transaction.id.uuidString)")
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button("Edit") { editingTransaction = transaction }
                                 .tint(.accentColor)
@@ -93,6 +97,7 @@ struct LedgerHomeView: View {
                     }
                 }
                 Button { showingTransactionEntry = true } label: { Label("Record transaction", systemImage: "plus.circle.fill") }
+                    .accessibilityIdentifier("activity.add")
                     .disabled(model.state.activeAccounts.isEmpty)
             }
         }
@@ -252,7 +257,7 @@ private struct AccountEditView: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Account name", text: $name)
+                TextField("Account name", text: $name).accessibilityIdentifier("account.name")
                 Picker("Type", selection: $kind) {
                     Text("Cash").tag(AccountKind.cash)
                     Text("Checking").tag(AccountKind.checking)
@@ -272,7 +277,8 @@ private struct AccountEditView: View {
                 Toggle("Archive account", isOn: $archived)
                 Text("Archived accounts keep their history and balance but cannot be used for new transactions.").font(.footnote)
                 Section {
-                    Button("Delete account", role: .destructive) { confirmDelete = true }.disabled(hasHistory)
+                    Button("Delete account", role: .destructive) { confirmDelete = true }
+                        .disabled(hasHistory).accessibilityIdentifier("account.delete")
                     if hasHistory { Text("Accounts with transactions cannot be deleted. Archive them instead.").font(.footnote) }
                 }
             }
@@ -285,8 +291,8 @@ private struct AccountEditView: View {
                 }
             }
             .confirmationDialog("Delete account?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete account", role: .destructive) { save(deleted: true) }
-                Button("Cancel", role: .cancel) { }
+                Button("Delete account", role: .destructive) { save(deleted: true) }.accessibilityIdentifier("account.confirmDelete")
+                Button("Cancel", role: .cancel) { }.accessibilityIdentifier("account.cancelDelete")
             } message: {
                 Text("This removes the account from view and totals. Its record is kept for sync; pending Watch transactions may need attention.")
             }
@@ -332,7 +338,7 @@ private struct AccountEntryView: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Account name", text: $name)
+                TextField("Account name", text: $name).accessibilityIdentifier("account.name")
                 Picker("Type", selection: $kind) { Text("Cash").tag(AccountKind.cash); Text("Checking").tag(AccountKind.checking); Text("Savings").tag(AccountKind.savings); Text("Credit card").tag(AccountKind.creditCard) }
                 TextField("Opening balance", text: $openingBalance)
                 Text("Currency: \(baseCurrencyCode)").foregroundStyle(.secondary)
@@ -392,19 +398,19 @@ private struct TransactionEntryView: View {
                     SecureField("Amount", text: $amount)
                         .accessibilityLabel("Amount hidden")
                 } else {
-                    TextField("Amount", text: $amount)
+                    TextField("Amount", text: $amount).accessibilityIdentifier("activity.amount")
                 }
                 DatePicker("Date and time", selection: $occurredAt, displayedComponents: [.date, .hourAndMinute])
-                Picker("Account", selection: $accountID) { Text("Select account").tag(UUID?.none); ForEach(eligibleAccounts) { Text($0.name).tag(Optional($0.id)) } }
+                Picker("Account", selection: $accountID) { Text("Select account").tag(UUID?.none); ForEach(eligibleAccounts) { Text($0.name).tag(Optional($0.id)) } }.accessibilityIdentifier("activity.account")
                 if kind == .transfer {
                     Picker("To account", selection: $destinationID) { Text("Select destination").tag(UUID?.none); ForEach(eligibleAccounts) { Text($0.name).tag(Optional($0.id)) } }
                 } else {
-                    Picker("Category", selection: $categoryID) { Text("Select category").tag(UUID?.none); ForEach(state.categories.filter { $0.kind == (kind == .expense ? .expense : .income) }) { Text($0.name).tag(Optional($0.id)) } }
+                    Picker("Category", selection: $categoryID) { Text("Select category").tag(UUID?.none); ForEach(state.categories.filter { $0.kind == (kind == .expense ? .expense : .income) }) { Text($0.name).tag(Optional($0.id)) } }.accessibilityIdentifier("activity.category")
                 }
-                TextField("Note (optional)", text: $note)
+                TextField("Note (optional)", text: $note).accessibilityIdentifier("activity.note")
                 if onDelete != nil {
                     Section {
-                        Button("Delete transaction", role: .destructive) { confirmingDelete = true }
+                        Button("Delete transaction", role: .destructive) { confirmingDelete = true }.accessibilityIdentifier("activity.delete")
                     }
                 }
             }.navigationTitle(transactionID == nil ? String(localized: "New transaction") : String(localized: "Edit transaction")).toolbar {
@@ -422,8 +428,8 @@ private struct TransactionEntryView: View {
             .confirmationDialog("Delete transaction?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     if onDelete?() == true { dismiss() } else { deletionFailed = true }
-                }
-                Button("Cancel", role: .cancel) { }
+                }.accessibilityIdentifier("activity.confirmDelete")
+                Button("Cancel", role: .cancel) { }.accessibilityIdentifier("activity.cancelDelete")
             } message: {
                 Text("This permanently removes the transaction and recalculates affected balances and dashboard periods.")
             }

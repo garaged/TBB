@@ -6,7 +6,7 @@ import TBBFoundation
 
 public struct TBBRootView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var lockController = AppLockController()
+    @StateObject private var lockController: AppLockController
     @StateObject private var ledgerModel = LedgerViewModel()
     #if os(iOS) && canImport(WatchConnectivity)
     @StateObject private var watchCoordinator = WatchPhoneCoordinator()
@@ -15,7 +15,15 @@ public struct TBBRootView: View {
     @State private var showingSecurity = false
     @State private var password = ""
 
-    public init() {}
+    public init() {
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        if TBBUITestMode.enabled {
+            _lockController = StateObject(wrappedValue: AppLockController(store: UITestCredentialStore()))
+            return
+        }
+        #endif
+        _lockController = StateObject(wrappedValue: AppLockController())
+    }
 
     public var body: some View {
         Group {
@@ -34,8 +42,15 @@ public struct TBBRootView: View {
         #endif
         .onAppear {
             #if os(iOS) && canImport(WatchConnectivity)
+            #if DEBUG && targetEnvironment(simulator)
+            if !TBBUITestMode.enabled {
+                watchCoordinator.start(ledger: ledgerModel, lock: lockController)
+                watchCoordinator.setActive(scenePhase == .active)
+            }
+            #else
             watchCoordinator.start(ledger: ledgerModel, lock: lockController)
             watchCoordinator.setActive(scenePhase == .active)
+            #endif
             #endif
             #if canImport(CloudKit)
             HouseholdInvitationRouter.register { metadata in
@@ -81,6 +96,7 @@ public struct TBBRootView: View {
         ToolbarItem(placement: .automatic) {
             Button { privacyMode.toggle() } label: { Image(systemName: privacyMode == .revealed ? "eye" : "eye.slash") }
                 .accessibilityLabel(privacyMode == .revealed ? String(localized: "Hide monetary amounts") : String(localized: "Show monetary amounts"))
+                .accessibilityIdentifier("privacy.toggle")
         }
         ToolbarItem(placement: .automatic) {
             Button { showingSecurity = true } label: { Image(systemName: "lock") }
@@ -98,6 +114,15 @@ public struct TBBRootView: View {
         }.padding()
     }
 }
+
+#if DEBUG && os(iOS) && targetEnvironment(simulator)
+private struct UITestCredentialStore: AppLockCredentialStore {
+    func loadPasswordRecord() throws -> PasswordCredentialRecord? { nil }
+    func savePasswordRecord(_ record: PasswordCredentialRecord) throws { throw UITestCredentialError.unsupported }
+    func removePasswordRecord() throws { throw UITestCredentialError.unsupported }
+    enum UITestCredentialError: Error { case unsupported }
+}
+#endif
 
 private struct SecuritySettingsView: View {
     @ObservedObject var controller: AppLockController

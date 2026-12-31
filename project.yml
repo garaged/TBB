@@ -83,6 +83,18 @@ targets:
       - path: Tests/TBBFoundationTests
     dependencies:
       - target: TBBFoundation
+  TBBUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/TBBUITests
+    dependencies:
+      - target: TBB
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.garaged.TBB.UITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: TBB
 schemes:
   TBBWatch:
     build:
@@ -93,6 +105,8 @@ schemes:
       targets:
         TBB: all
         TBBFoundationTests: [test]
+        TBBUITests: [test]
     test:
       targets:
         - TBBFoundationTests
+        - TBBUITests

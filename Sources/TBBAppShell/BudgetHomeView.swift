@@ -53,6 +53,7 @@ struct BudgetHomeView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Opens budget editing")
+                        .accessibilityIdentifier("budget.row")
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button("Edit") { editingBudget = plan }.tint(.accentColor)
                             Button("Delete", role: .destructive) { budgetPendingDeletion = plan }
@@ -64,6 +65,7 @@ struct BudgetHomeView: View {
                     }
                 }
                 Button { showingNewBudget = true } label: { Label("Add budget", systemImage: "plus.circle.fill") }
+                    .accessibilityIdentifier("budget.add")
                     .disabled(model.state.categories.filter { $0.kind == .expense }.isEmpty)
             }
             Section("Categories") {
@@ -75,7 +77,7 @@ struct BudgetHomeView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                Button { showingNewCategory = true } label: { Label("Add category", systemImage: "plus.circle") }
+                Button { showingNewCategory = true } label: { Label("Add category", systemImage: "plus.circle") }.accessibilityIdentifier("category.add")
             }
         }
         .navigationTitle("Budgets")
@@ -184,7 +186,7 @@ private struct CategoryEntryView: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Category name", text: $name)
+                TextField("Category name", text: $name).accessibilityIdentifier("category.name")
                 Picker("Type", selection: $kind) {
                     Text("Expense").tag(CategoryKind.expense)
                     Text("Income").tag(CategoryKind.income)
@@ -242,14 +244,14 @@ private struct BudgetEntryView: View {
                 Picker("Category", selection: $categoryID) {
                     Text("Select category").tag(UUID?.none)
                     ForEach(state.categories.filter { $0.kind == .expense }) { Text($0.name).tag(Optional($0.id)) }
-                }
+                }.accessibilityIdentifier("budget.category")
                 Picker("Cadence", selection: $cadence) {
                     ForEach(BudgetCadence.allCases, id: \.self) { Text($0.dashboardPeriod.localizedName).tag($0) }
                 }
                 if planID != nil && privacyMode == .concealed {
                     SecureField("Planned amount", text: $amount).accessibilityLabel("Planned amount hidden")
                 } else {
-                    TextField("Planned amount", text: $amount)
+                    TextField("Planned amount", text: $amount).accessibilityIdentifier("budget.amount")
                 }
                 DatePicker("Starts", selection: $startsAt, displayedComponents: .date)
                 Text("Full unused or overspent balance carries forward automatically. Alerts are sent locally at 80% and 100%.")

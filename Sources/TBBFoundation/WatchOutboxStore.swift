@@ -54,3 +54,30 @@ public final class WatchOutboxStore {
         outbox = next
     }
 }
+
+/// Production delivery scheduling over the durable queue. Transport remains
+/// outside this type so lost, duplicated, and delayed replies can be exercised.
+@MainActor
+public final class WatchPendingDelivery {
+    private let store: WatchOutboxStore
+    private var sending = Set<UUID>()
+
+    public init(store: WatchOutboxStore) { self.store = store }
+
+    public func beginBatch(limit: Int = 4) -> [WatchCapture] {
+        guard limit > sending.count else { return [] }
+        let captures = store.outbox.entries.filter { $0.status == .pending && !sending.contains($0.id) }
+            .prefix(limit - sending.count).map(\.capture)
+        for capture in captures { sending.insert(capture.id) }
+        return captures
+    }
+
+    public func failed(_ id: UUID) { sending.remove(id) }
+
+    @discardableResult
+    public func complete(_ id: UUID, reply: WatchPhoneReply) throws -> WatchDeliveryResult? {
+        guard sending.remove(id) != nil, case let .receipt(receipt) = reply,
+              receipt.captureID == id, try store.apply(receipt) else { return nil }
+        return receipt.result
+    }
+}

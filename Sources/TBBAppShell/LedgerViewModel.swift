@@ -7,6 +7,12 @@ import CloudKit
 #endif
 import TBBFoundation
 
+#if DEBUG && os(iOS) && targetEnvironment(simulator)
+enum TBBUITestMode {
+    static let enabled = ProcessInfo.processInfo.environment["TBB_UI_TEST_MODE"] == "1"
+}
+#endif
+
 @MainActor
 final class LedgerViewModel: ObservableObject {
     @Published private(set) var state: LedgerState
@@ -46,10 +52,31 @@ final class LedgerViewModel: ObservableObject {
 
     init() {
         do {
+            #if DEBUG && os(iOS) && targetEnvironment(simulator)
+            let persistentStore = try CoreDataLedgerStore(inMemory: TBBUITestMode.enabled)
+            #else
             let persistentStore = try CoreDataLedgerStore()
+            #endif
             store = persistentStore
             let active = try persistentStore.defaultBudgetSpace(baseCurrencyCode: "MXN")
-            state = try persistentStore.load(spaceID: active.id)
+            var initial = try persistentStore.load(spaceID: active.id)
+            #if DEBUG && os(iOS) && targetEnvironment(simulator)
+            if TBBUITestMode.enabled {
+                let wallet = try LedgerAccount(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!,
+                    name: "Test Wallet", kind: .cash, currencyCode: "MXN", openingBalanceMinorUnits: 10_000)
+                let spare = try LedgerAccount(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!,
+                    name: "Test Spare", kind: .checking, currencyCode: "MXN")
+                let food = LedgerCategory(id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!, name: "Test Food", kind: .expense)
+                try initial.addAccount(wallet); try initial.addAccount(spare); try initial.addCategory(food)
+                let transaction = LedgerTransaction(id: UUID(uuidString: "00000000-0000-0000-0000-000000000004")!, kind: .expense,
+                    amount: try Money(minorUnits: 1_250, currencyCode: "MXN"), accountID: wallet.id, categoryID: food.id,
+                    occurredAt: Date(timeIntervalSince1970: 1_704_067_200), note: "Test lunch")
+                initial = try LedgerState(baseCurrencyCode: initial.baseCurrencyCode, accounts: initial.accounts,
+                    categories: initial.categories, transactions: [transaction], budgets: initial.budgets)
+                try persistentStore.save(initial, in: active.id)
+            }
+            #endif
+            state = initial
             activeSpace = active
             spaces = try persistentStore.budgetSpaces(baseCurrencyCode: "MXN")
             seedCategoriesIfNeeded()

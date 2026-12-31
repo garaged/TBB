@@ -45,41 +45,16 @@ final class WatchPhoneCoordinator: NSObject, ObservableObject {
     }
 
     private func respond(to data: Data) -> Data? {
-        guard active else {
-            watchPhoneLog.notice("Watch request declined: phone scene inactive.")
-            return try? JSONEncoder().encode(WatchPhoneReply.phoneInactive)
-        }
-        guard lock?.state == .unlocked else {
-            watchPhoneLog.notice("Watch request declined: phone app locked.")
-            return try? JSONEncoder().encode(WatchPhoneReply.phoneLocked)
-        }
-        guard let ledger else {
-            watchPhoneLog.notice("Watch request declined: ledger unavailable.")
-            return try? JSONEncoder().encode(WatchPhoneReply.unavailable)
-        }
-        guard let request = try? JSONDecoder().decode(WatchPhoneRequest.self, from: data) else {
-            watchPhoneLog.notice("Watch request could not be decoded.")
-            return try? JSONEncoder().encode(WatchPhoneReply.invalidRequest)
-        }
-        let reply: WatchPhoneReply
-        switch request {
-        case .snapshot:
-            if let snapshot = ledger.watchSnapshot() {
-                reply = .snapshot(snapshot)
-                watchPhoneLog.notice("Watch snapshot prepared.")
-            } else {
-                reply = .noBudget
-                watchPhoneLog.notice("Watch snapshot unavailable.")
-            }
-        case let .capture(request):
-            guard request.version == WatchCaptureRequest.currentVersion else {
-                return try? JSONEncoder().encode(WatchPhoneReply.invalidRequest)
-            }
-            let capture = request.capture
-            let result = ledger.recordWatchCapture(capture)
-            reply = .receipt(.init(captureID: capture.id, spaceID: capture.spaceID, result: result))
-        }
-        return try? JSONEncoder().encode(reply)
+        if !active { watchPhoneLog.notice("Watch request declined: phone scene inactive.") }
+        else if lock?.state != .unlocked { watchPhoneLog.notice("Watch request declined: phone app locked.") }
+        else if ledger == nil { watchPhoneLog.notice("Watch request declined: ledger unavailable.") }
+        return WatchPhoneRequestRouter.respond(to: data, active: active, unlocked: lock?.state == .unlocked,
+            available: ledger != nil, snapshot: {
+                let snapshot = self.ledger?.watchSnapshot()
+                if snapshot == nil { watchPhoneLog.notice("Watch snapshot unavailable.") }
+                else { watchPhoneLog.notice("Watch snapshot prepared.") }
+                return snapshot
+            }, capture: { self.ledger?.recordWatchCapture($0) ?? .retryLater })
     }
 }
 

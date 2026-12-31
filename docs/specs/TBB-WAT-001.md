@@ -23,11 +23,13 @@ Record a transaction quickly and inspect the selected budget's current status on
 
 ## Verification design
 
+- A deterministic integration harness exercises the production Watch outbox delivery scheduler and phone request router with a simulated transport, real temporary outbox files, and a real in-memory Core Data store. Cover lost acknowledgements, offline restart, duplicate delivery, original-space routing, lock/inactive behavior, rejected account recovery, and confirmed delivery. This does not claim to test Apple WatchConnectivity or live CloudKit.
+- iPhone and iPad simulator UI tests use isolated in-memory data only in debug simulator builds. CI runs account, transaction and privacy flows on both device classes; release and physical-device builds cannot enable the fixture.
 - Domain tests cover validation, exact minor units, current budget projections, period boundaries, currencies and privacy-safe accessibility output.
 - Capture default tests cover zero, one and multiple choices for each kind and do not select an ineligible category.
 - Delivery tests exercise duplicate messages, lost acknowledgements, app termination, retry, offline/reconnect, conflicting edits and deletions, rejected writes, selected-space changes and revoked sharing. Assertions cover both projection and durable state.
 - Integration checks build the embedded Watch target and companion app and retain the existing iOS build, localization, sharing entitlement and backup gates.
-- Physical paired-device acceptance covers capture, sync in both directions, privacy and lock transitions, Watch snapshots, connectivity loss and recovery, VoiceOver, large text, English and Spanish, and household permission changes. Record the exact tested PR head and device/OS details.
+- A concise physical-device smoke checks real pairing and transport, one reconnect, privacy/lock and Watch legibility, and one real iCloud permission and backup/restore workflow. Expanded physical coverage remains required for relevant changes in sharing, privacy, storage or transport. Record the exact tested PR head and device/OS details.
 
 ## Status
 

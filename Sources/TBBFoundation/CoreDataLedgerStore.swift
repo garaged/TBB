@@ -46,6 +46,7 @@ public struct CloudKitShareSession {
 @MainActor
 public final class CoreDataLedgerStore {
     private let container: NSPersistentContainer
+    private let inMemoryOrigin: UUID?
     private let legacyStore: NSPersistentStore?
     private let privateStore: NSPersistentStore?
     #if canImport(CloudKit)
@@ -56,6 +57,7 @@ public final class CoreDataLedgerStore {
     private let defaultSpaceName = "Personal"
 
     public init(inMemory: Bool = false) throws {
+        inMemoryOrigin = inMemory ? UUID() : nil
         let model = Self.makeModel()
         let cloud = !inMemory ? Self.makeCloudContainer(model: model) : nil
 
@@ -249,7 +251,7 @@ public final class CoreDataLedgerStore {
         let object = NSEntityDescription.insertNewObject(forEntityName: "BudgetMutation", into: context)
         object.setValue(capture.id, forKey: "mutationID")
         object.setValue(timestamp + sequence, forKey: "logicalTimestamp")
-        object.setValue(Self.originDeviceID(), forKey: "originDeviceID")
+        object.setValue(inMemoryOrigin ?? Self.originDeviceID(), forKey: "originDeviceID")
         object.setValue(payload, forKey: "payload")
         object.setValue(Date.now, forKey: "createdAt")
         if let store = space.objectID.persistentStore { context.assign(object, to: store) }
@@ -310,7 +312,7 @@ public final class CoreDataLedgerStore {
         let space = try managedSpace(id: spaceID)
         let current = try projection(for: space).state
         let timestamp = Int64(Date.now.timeIntervalSince1970 * 1_000)
-        let origin = Self.originDeviceID()
+        let origin = inMemoryOrigin ?? Self.originDeviceID()
         var sequence = Int64(space.value(forKey: "logicalClock") as? Int64 ?? 0)
 
         for payload in mutations(from: current, to: state) {

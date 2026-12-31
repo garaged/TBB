@@ -45,6 +45,39 @@ public enum WatchPhoneReply: Codable, Equatable, Sendable {
     case invalidRequest
 }
 
+/// Shared phone-side request routing; callers supply the real ledger boundary.
+/// Scene and lock checks happen before parsing or accessing financial data.
+@MainActor
+public enum WatchPhoneRequestRouter {
+    public static func respond(to data: Data, active: Bool, unlocked: Bool, available: Bool,
+                               snapshot: () -> WatchSnapshot?,
+                               capture: (WatchCapture) -> WatchDeliveryResult) -> Data? {
+        let reply: WatchPhoneReply
+        if !active {
+            reply = .phoneInactive
+        } else if !unlocked {
+            reply = .phoneLocked
+        } else if !available {
+            reply = .unavailable
+        } else if let request = try? JSONDecoder().decode(WatchPhoneRequest.self, from: data) {
+            switch request {
+            case .snapshot:
+                if let value = snapshot() { reply = .snapshot(value) } else { reply = .noBudget }
+            case let .capture(request):
+                if request.version == WatchCaptureRequest.currentVersion {
+                    let item = request.capture
+                    reply = .receipt(.init(captureID: item.id, spaceID: item.spaceID, result: capture(item)))
+                } else {
+                    reply = .invalidRequest
+                }
+            }
+        } else {
+            reply = .invalidRequest
+        }
+        return try? JSONEncoder().encode(reply)
+    }
+}
+
 public enum WatchRefreshStatus: Equatable, Sendable {
     case idle, connecting, activating, activationFailure, unsupported, unreachable, watchInactive
     case phoneInactive, phoneLocked, phoneUnavailable, noBudget, invalidResponse, transportFailure, requestTimedOut, ready
