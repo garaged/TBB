@@ -214,6 +214,15 @@ public enum BudgetSpaceProjector {
                 $0.name.localizedCaseInsensitiveCompare(account.name) == .orderedSame
             }) else { throw LedgerError.duplicateAccountName }
             if let index = accounts.firstIndex(where: { $0.id == account.id }) {
+                guard accounts[index].currencyCode == account.currencyCode else { throw LedgerError.accountCurrencyMismatch }
+                if accounts[index].isDeleted && !account.isDeleted {
+                    guard let token = account.recoveryToken, token != accounts[index].recoveryToken else { throw LedgerError.accountUnavailable }
+                } else if let token = accounts[index].recoveryToken, account.recoveryToken != token {
+                    throw LedgerError.accountUnavailable
+                }
+                if account.isDeleted && transactions.contains(where: { $0.accountID == account.id || $0.counterpartyAccountID == account.id }) {
+                    throw LedgerError.accountInUse
+                }
                 accounts[index] = account
             } else {
                 accounts.append(account)
@@ -232,6 +241,15 @@ public enum BudgetSpaceProjector {
             }
 
         case let .upsertTransaction(transaction):
+            // A transaction created offline may arrive after a deletion marker.
+            // Preserve that financial fact by returning the account as archived.
+            let referenced = Set([transaction.accountID, transaction.counterpartyAccountID].compactMap { $0 })
+            for index in accounts.indices where referenced.contains(accounts[index].id) && accounts[index].isDeleted {
+                let account = accounts[index]
+                accounts[index] = try LedgerAccount(id: account.id, name: account.name, kind: account.kind,
+                    currencyCode: account.currencyCode, openingBalanceMinorUnits: account.openingBalanceMinorUnits,
+                    isArchived: true, recoveryToken: transaction.id)
+            }
             try validate(transaction: transaction, accounts: accounts, categories: categories)
             if let index = transactions.firstIndex(where: { $0.id == transaction.id }) {
                 transactions[index] = transaction
@@ -244,9 +262,6 @@ public enum BudgetSpaceProjector {
             guard categories.first(where: { $0.id == plan.categoryID })?.kind == .expense else {
                 throw LedgerError.wrongCategoryKind
             }
-            guard !budgets.contains(where: {
-                $0.id != plan.id && $0.categoryID == plan.categoryID && $0.cadence == plan.cadence
-            }) else { throw LedgerError.duplicateBudget }
             if let index = budgets.firstIndex(where: { $0.id == plan.id }) {
                 budgets[index] = plan
             } else {
@@ -257,13 +272,15 @@ public enum BudgetSpaceProjector {
             return state
         }
 
-        return try LedgerState(
+        let result = try LedgerState(
             baseCurrencyCode: state.baseCurrencyCode,
             accounts: accounts,
             categories: categories,
             transactions: transactions,
             budgets: budgets
         )
+        if case .upsertAccount = payload { try result.validateAccountTotals() }
+        return result
     }
 
     private static func validate(

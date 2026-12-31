@@ -42,6 +42,14 @@ flowchart TD
     S -->|Failure| R["Roll back insertion"]
 ```
 
+## Watch companion
+
+The phone remains the ledger and CloudKit authority. A Watch capture receives a stable UUID and its original budget-space UUID. The Watch persists pending requests with complete file protection before attempting interactive WatchConnectivity delivery. The phone checks its active scene and local lock, checks the target space's write permission, validates through the existing ledger projector, and saves the transaction and its retry receipt as one space mutation. A duplicate receipt remains recognizable after edits or deletion. A committed acknowledgement removes the Watch request only after the updated queue is saved. Rejections remain visible until retried or explicitly discarded.
+
+The Watch fetches a minimal snapshot of the selected phone budget while the phone is open and unlocked. It contains account and category choices and budget projections, but no transaction history, notes, credentials, or account balances. The snapshot is held in memory and cleared when the Watch app becomes inactive; amounts are concealed by default and again on backgrounding. Snapshot age and period boundaries determine whether a budget is stale. The Watch never changes the phone's local Privacy Mode or household permissions.
+
+Delivery currently depends on both apps being reachable and the iPhone app being foreground and unlocked. Pending captures remain queued through interruption, but background delivery is not guaranteed; open both apps and refresh after reconnection.
+
 ## Module rules
 
 | Module | May depend on | Must not depend on |

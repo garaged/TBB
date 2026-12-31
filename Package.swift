@@ -12,6 +12,7 @@ let package = Package(
     targets: [
         .target(name: "TBBFoundation"),
         .target(name: "TBBAppShell", dependencies: ["TBBFoundation"]),
-        .testTarget(name: "TBBFoundationTests", dependencies: ["TBBFoundation"])
+        .testTarget(name: "TBBFoundationTests", dependencies: ["TBBFoundation"]),
+        .testTarget(name: "TBBAppShellTests", dependencies: ["TBBAppShell", "TBBFoundation"])
     ]
 )

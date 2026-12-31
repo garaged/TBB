@@ -2,6 +2,77 @@ import Foundation
 import Testing
 @testable import TBBFoundation
 
+@Test func openingBalanceInputIsExactSignedAndBounded() {
+    #expect(AccountOpeningAmountParser.minorUnits("-12,34", decimalSeparator: ",") == -1234)
+    #expect(AccountOpeningAmountParser.minorUnits("0", decimalSeparator: ".") == 0)
+    #expect(AccountOpeningAmountParser.minorUnits("92233720368547758.07", decimalSeparator: ".") == Int64.max)
+    #expect(AccountOpeningAmountParser.minorUnits("-92233720368547758.08", decimalSeparator: ".") == Int64.min)
+    for input in ["1.234", "92233720368547758.08", "-92233720368547758.09", "", "1.2.3", "abc"] {
+        #expect(AccountOpeningAmountParser.minorUnits(input, decimalSeparator: ".") == nil)
+    }
+}
+
+@Test func accountEditCannotOverflowAnExistingBalanceOrOverview() throws {
+    var state = try LedgerState(baseCurrencyCode: "MXN")
+    let first = try LedgerAccount(name: "One", kind: .cash, currencyCode: "MXN")
+    let second = try LedgerAccount(name: "Two", kind: .cash, currencyCode: "MXN", openingBalanceMinorUnits: 1)
+    try state.addAccount(first); try state.addAccount(second)
+    let invalid = try LedgerAccount(id: first.id, name: first.name, kind: first.kind, currencyCode: first.currencyCode, openingBalanceMinorUnits: Int64.max)
+    #expect(throws: LedgerError.amountOverflow) { try state.updateAccount(invalid) }
+    #expect(state.accounts.first == first)
+}
+
+@Test func accountManagementPreservesHistoryAndRejectsReferencedDeletion() throws {
+    var state = try LedgerState(baseCurrencyCode: "MXN")
+    let a = try LedgerAccount(name: "Cash", kind: .cash, currencyCode: "MXN", openingBalanceMinorUnits: 1000)
+    let b = try LedgerAccount(name: "Bank", kind: .checking, currencyCode: "MXN")
+    let category = LedgerCategory(name: "Food", kind: .expense)
+    try state.addAccount(a); try state.addAccount(b); try state.addCategory(category)
+    try state.recordTransfer(amount: Money(minorUnits: 200, currencyCode: "MXN"), fromAccountID: a.id, toAccountID: b.id, occurredAt: .now)
+    let edited = try LedgerAccount(id: a.id, name: "Wallet", kind: .savings, currencyCode: "MXN", openingBalanceMinorUnits: 1500, isArchived: true)
+    try state.updateAccount(edited)
+    #expect(try state.balance(of: a.id).minorUnits == 1300)
+    #expect(state.activeAccounts.map(\.id) == [b.id])
+    #expect(state.transactions.count == 1)
+    #expect(throws: LedgerError.accountUnavailable) {
+        try state.recordExpense(amount: Money(minorUnits: 100, currencyCode: "MXN"), accountID: a.id, categoryID: category.id, occurredAt: .now)
+    }
+    let original = try #require(state.transactions.first)
+    try state.updateTransaction(id: original.id, kind: original.kind, amount: original.amount, accountID: a.id,
+        categoryID: nil, counterpartyAccountID: b.id, occurredAt: original.occurredAt, note: "Updated")
+    for account in [edited, b] {
+        let deleted = try LedgerAccount(id: account.id, name: account.name, kind: account.kind, currencyCode: account.currencyCode,
+            openingBalanceMinorUnits: account.openingBalanceMinorUnits, isDeleted: true)
+        #expect(throws: LedgerError.accountInUse) { try state.updateAccount(deleted) }
+    }
+    let wrongCurrency = try LedgerAccount(id: a.id, name: "Wallet", kind: .cash, currencyCode: "USD")
+    #expect(throws: LedgerError.accountUnavailable) { try state.updateAccount(wrongCurrency) }
+    try state.updateAccount(LedgerAccount(id: a.id, name: "Wallet", kind: .savings, currencyCode: "MXN", openingBalanceMinorUnits: 1500))
+    #expect(state.activeAccounts.count == 2)
+}
+
+@Test func deletedUnusedAccountAndOldAccountEncodingAreCompatible() throws {
+    struct OldAccount: Codable { let id: UUID; let name: String; let kind: AccountKind; let currencyCode: String; let openingBalanceMinorUnits: Int64 }
+    let old = OldAccount(id: UUID(), name: "Old", kind: .cash, currencyCode: "MXN", openingBalanceMinorUnits: 0)
+    let decoded = try JSONDecoder().decode(LedgerAccount.self, from: JSONEncoder().encode(old))
+    #expect(!decoded.isArchived && !decoded.isDeleted)
+    var state = try LedgerState(baseCurrencyCode: "MXN")
+    try state.addAccount(decoded)
+    let deleted = try LedgerAccount(id: decoded.id, name: decoded.name, kind: decoded.kind, currencyCode: decoded.currencyCode, isDeleted: true)
+    try state.updateAccount(deleted)
+    #expect(state.activeAccounts.isEmpty)
+    #expect(try JSONDecoder().decode(LedgerState.self, from: JSONEncoder().encode(state)) == state)
+    #expect(try BackupLedgerValidator.validate(state) == state)
+    #expect(throws: LedgerError.accountUnavailable) { try state.updateAccount(decoded) }
+    let recovery = UUID()
+    let restored = try LedgerAccount(id: decoded.id, name: decoded.name, kind: decoded.kind, currencyCode: decoded.currencyCode, recoveryToken: recovery)
+    try state.updateAccount(restored)
+    #expect(state.activeAccounts == [restored])
+    let deletedAgain = try LedgerAccount(id: decoded.id, name: decoded.name, kind: decoded.kind, currencyCode: decoded.currencyCode, isDeleted: true, recoveryToken: recovery)
+    try state.updateAccount(deletedAgain)
+    #expect(throws: LedgerError.accountUnavailable) { try state.updateAccount(restored) }
+}
+
 @Test func ledgerUsesExactMinorUnitsAndCalculatesBalances() throws {
     var ledger = try LedgerState(baseCurrencyCode: "MXN")
     let checking = try LedgerAccount(name: "Checking", kind: .checking, currencyCode: "MXN", openingBalanceMinorUnits: 10_000)

@@ -10,7 +10,10 @@ import Testing
     try ledger.addCategory(food)
     try ledger.recordExpense(amount: Money(minorUnits: 125, currencyCode: "MXN"), accountID: cash.id, categoryID: food.id, occurredAt: Date(timeIntervalSince1970: 1_700_000_000))
     try ledger.addBudget(BudgetPlan(categoryID: food.id, cadence: .month, plannedMinorUnits: 10_000))
+    try ledger.addBudget(BudgetPlan(categoryID: food.id, cadence: .month, plannedMinorUnits: 20_000))
     #expect(try BackupLedgerValidator.validate(ledger) == ledger)
+    let decoded = try JSONDecoder().decode(LedgerState.self, from: JSONEncoder().encode(ledger))
+    #expect(try BackupLedgerValidator.validate(decoded) == ledger)
 }
 
 @Test func backupLedgerValidationRejectsOrphanedTransaction() throws {

@@ -14,6 +14,7 @@ public enum LedgerPersistenceError: Error, Equatable, Sendable {
     case invalidBudgetSpaceName
     case budgetSpaceRenameNotAllowed
     case unsavedChanges
+    case budgetSpaceNotWritable
 }
 
 public struct StoredBudgetSpace: Identifiable, Equatable, Sendable {
@@ -45,6 +46,7 @@ public struct CloudKitShareSession {
 @MainActor
 public final class CoreDataLedgerStore {
     private let container: NSPersistentContainer
+    private let inMemoryOrigin: UUID?
     private let legacyStore: NSPersistentStore?
     private let privateStore: NSPersistentStore?
     #if canImport(CloudKit)
@@ -55,6 +57,7 @@ public final class CoreDataLedgerStore {
     private let defaultSpaceName = "Personal"
 
     public init(inMemory: Bool = false) throws {
+        inMemoryOrigin = inMemory ? UUID() : nil
         let model = Self.makeModel()
         let cloud = !inMemory ? Self.makeCloudContainer(model: model) : nil
 
@@ -189,16 +192,127 @@ public final class CoreDataLedgerStore {
         try container.viewContext.save()
     }
 
+    /// Stores the capture and its retry receipt as one mutation in one save.
+    /// A receipt remains in the log after the transaction is edited or deleted.
+    public func recordWatchCapture(_ capture: WatchCapture) throws -> WatchCaptureDecision {
+        let context = container.viewContext
+        guard !context.hasChanges else { throw LedgerPersistenceError.unsavedChanges }
+        let space = try managedSpace(id: capture.spaceID)
+        guard let stored = storedSpace(space) else { throw LedgerPersistenceError.unknownBudgetSpace }
+        let domainSpace = BudgetSpace(id: stored.id, name: stored.name, scope: stored.scope, role: stored.role)
+        var canWrite = true
+        #if canImport(CloudKit)
+        if let cloud = container as? NSPersistentCloudKitContainer {
+            canWrite = cloud.canUpdateRecord(forManagedObjectWith: space.objectID)
+        }
+        #endif
+        guard canWrite else { return .notWritable }
+
+        let objects = (space.value(forKey: "mutations") as? Set<NSManagedObject>) ?? []
+        if let receipt = objects.first(where: { ($0.value(forKey: "mutationID") as? UUID) == capture.id }) {
+            guard let data = receipt.value(forKey: "payload") as? Data,
+                  let payload = try? JSONDecoder().decode(BudgetSpaceMutationPayload.self, from: data),
+                  case let .upsertTransaction(transaction) = payload,
+                  transaction.id == capture.id,
+                  transaction.kind == capture.kind, transaction.amount == capture.amount,
+                  transaction.accountID == capture.accountID, transaction.categoryID == capture.categoryID,
+                  transaction.occurredAt == capture.occurredAt,
+                  transaction.counterpartyAccountID == nil, transaction.note.isEmpty else {
+                return .identityConflict
+            }
+            return .alreadyProcessed
+        }
+
+        // A prior phone or household transaction can have been deleted, so
+        // its identity may no longer occur in the current projection. Never
+        // acknowledge a capture that the projector would ignore as a tombstone.
+        for object in objects {
+            guard let data = object.value(forKey: "payload") as? Data,
+                  let payload = try? JSONDecoder().decode(BudgetSpaceMutationPayload.self, from: data) else {
+                throw LedgerPersistenceError.unreadableSnapshot
+            }
+            switch payload {
+            case let .upsertTransaction(transaction) where transaction.id == capture.id:
+                return .identityConflict
+            case let .deleteTransaction(id) where id == capture.id:
+                return .identityConflict
+            default:
+                break
+            }
+        }
+
+        let current = try projection(for: space).state
+        let decision = WatchCaptureValidator.evaluate(capture, in: domainSpace, state: current,
+                                                       canWrite: true, processedCaptureIDs: [])
+        guard case let .accepted(transaction) = decision else { return decision }
+        let payload = try JSONEncoder().encode(BudgetSpaceMutationPayload.upsertTransaction(transaction))
+        let timestamp = Int64(Date.now.timeIntervalSince1970 * 1_000)
+        let sequence = Int64(space.value(forKey: "logicalClock") as? Int64 ?? 0) + 1
+        let object = NSEntityDescription.insertNewObject(forEntityName: "BudgetMutation", into: context)
+        object.setValue(capture.id, forKey: "mutationID")
+        object.setValue(timestamp + sequence, forKey: "logicalTimestamp")
+        object.setValue(inMemoryOrigin ?? Self.originDeviceID(), forKey: "originDeviceID")
+        object.setValue(payload, forKey: "payload")
+        object.setValue(Date.now, forKey: "createdAt")
+        if let store = space.objectID.persistentStore { context.assign(object, to: store) }
+        object.setValue(space, forKey: "space")
+        space.setValue(sequence, forKey: "logicalClock")
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+        return decision
+    }
+
     public func save(_ state: LedgerState) throws {
         let space = try defaultSpace(baseCurrencyCode: state.baseCurrencyCode)
         try save(state, in: try requiredSpaceID(space))
+    }
+
+    /// Save a new category without leaving pending mutations after a failed save.
+    public func saveCategoryChange(_ state: LedgerState, in spaceID: UUID) throws {
+        guard !container.viewContext.hasChanges else { throw LedgerPersistenceError.unsavedChanges }
+        let space = try managedSpace(id: spaceID)
+        #if canImport(CloudKit)
+        if let cloud = container as? NSPersistentCloudKitContainer,
+           !cloud.canUpdateRecord(forManagedObjectWith: space.objectID) {
+            throw LedgerPersistenceError.budgetSpaceNotWritable
+        }
+        #endif
+        do {
+            try save(state, in: spaceID)
+        } catch {
+            container.viewContext.rollback()
+            throw error
+        }
+    }
+
+    /// Re-read the selected space before applying an account change.
+    public func updateAccount(_ account: LedgerAccount, in spaceID: UUID) throws -> LedgerState {
+        guard !container.viewContext.hasChanges else { throw LedgerPersistenceError.unsavedChanges }
+        let space = try managedSpace(id: spaceID)
+        var current = try projection(for: space).state
+        try current.updateAccount(account)
+        try saveCategoryChange(current, in: spaceID)
+        return current
+    }
+
+    public func deleteTransaction(id: UUID, in spaceID: UUID) throws -> LedgerState {
+        guard !container.viewContext.hasChanges else { throw LedgerPersistenceError.unsavedChanges }
+        let space = try managedSpace(id: spaceID)
+        var current = try projection(for: space).state
+        try current.deleteTransaction(id: id)
+        try saveCategoryChange(current, in: spaceID)
+        return current
     }
 
     public func save(_ state: LedgerState, in spaceID: UUID) throws {
         let space = try managedSpace(id: spaceID)
         let current = try projection(for: space).state
         let timestamp = Int64(Date.now.timeIntervalSince1970 * 1_000)
-        let origin = Self.originDeviceID()
+        let origin = inMemoryOrigin ?? Self.originDeviceID()
         var sequence = Int64(space.value(forKey: "logicalClock") as? Int64 ?? 0)
 
         for payload in mutations(from: current, to: state) {

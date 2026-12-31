@@ -10,6 +10,8 @@
 6. **Performance:** operation-count and bounded-cache budgets, not flaky wall-clock simulator claims.
 7. **Recovery:** export/import fixtures across supported format versions; malformed and wrong-password cases.
 
+M7 adds a deterministic Watch delivery integration harness using the production outbox scheduler and phone router, plus iPhone/iPad simulator UI tests. Synthetic fixtures are debug-simulator-only and use in-memory Core Data; they do not access or replace user budgets. CI must run these tests before the shortened physical smoke. Simulator and simulated-transport results do not prove real WatchConnectivity, CloudKit permissions, or wrist-down privacy.
+
 ## Manual acceptance protocol
 
 Every manual acceptance begins with the exact PR branch and commit preflight in the manual-testing protocol. A manual PASS is valid only when its report records a branch and full SHA matching the PR head.

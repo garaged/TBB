@@ -10,6 +10,8 @@ import Testing
     let category = LedgerCategory(name: "Food", kind: .expense)
     try state.addAccount(account)
     try state.addCategory(category)
+    try state.addBudget(BudgetPlan(categoryID: category.id, cadence: .month, plannedMinorUnits: 1_000))
+    try state.addBudget(BudgetPlan(categoryID: category.id, cadence: .month, plannedMinorUnits: 2_000))
     try state.recordExpense(
         amount: Money(minorUnits: 125, currencyCode: "MXN"),
         accountID: account.id,
@@ -22,6 +24,33 @@ import Testing
 
     #expect(restored == state)
     #expect(try restored.balance(of: account.id).minorUnits == 375)
+}
+
+@Test @MainActor func accountUpdateReloadsCurrentSpaceAndRefusesReferencedDeletion() throws {
+    let store = try CoreDataLedgerStore(inMemory: true)
+    let space = try store.defaultBudgetSpace(baseCurrencyCode: "MXN")
+    var original = try store.load(spaceID: space.id)
+    let account = try LedgerAccount(name: "Cash", kind: .cash, currencyCode: "MXN")
+    let category = LedgerCategory(name: "Food", kind: .expense)
+    try original.addAccount(account); try original.addCategory(category)
+    try store.save(original, in: space.id)
+    var changed = try store.load(spaceID: space.id)
+    try changed.recordExpense(amount: Money(minorUnits: 100, currencyCode: "MXN"), accountID: account.id, categoryID: category.id, occurredAt: .now)
+    try store.save(changed, in: space.id)
+    let deleted = try LedgerAccount(id: account.id, name: account.name, kind: account.kind, currencyCode: account.currencyCode, isDeleted: true)
+    #expect(throws: LedgerError.accountInUse) { try store.updateAccount(deleted, in: space.id) }
+    let archived = try LedgerAccount(id: account.id, name: account.name, kind: account.kind, currencyCode: account.currencyCode, isArchived: true)
+    let updated = try store.updateAccount(archived, in: space.id)
+    #expect(updated.transactions.count == 1)
+    try store.refreshLocalView()
+    #expect(try store.load(spaceID: space.id) == updated)
+    #if canImport(CryptoKit) && canImport(CommonCrypto) && canImport(Security)
+    let backup = try BackupArchive.encode(name: "Household", ledger: updated, password: "test")
+    let preview = try BackupArchive.preflight(backup, password: "test")
+    #expect(preview.ledger == updated)
+    let restored = try store.restorePrivateCopy(preview, name: "Recovered")
+    #expect(try store.load(spaceID: restored) == updated)
+    #endif
 }
 #endif
 
@@ -60,6 +89,27 @@ import Testing
     let data = try BackupArchive.encode(name: "Travel", ledger: store.load(spaceID: third.id), password: "test")
     let preview = try BackupArchive.preflight(data, password: "test")
     #expect(preview.ledger == third.state)
+    #endif
+}
+
+@Test @MainActor func categoryAndParallelPlansPersistOnlyInSelectedSpace() throws {
+    let store = try CoreDataLedgerStore(inMemory: true)
+    let original = try store.defaultBudgetSpace(baseCurrencyCode: "MXN")
+    let other = try store.createPrivateBudget(name: "Other", baseCurrencyCode: "MXN")
+    var state = try store.load(spaceID: original.id)
+    let category = LedgerCategory(name: "Transport", kind: .expense)
+    try state.addCategory(category)
+    try store.saveCategoryChange(state, in: original.id)
+    try state.addBudget(BudgetPlan(categoryID: category.id, cadence: .month, plannedMinorUnits: 1_000))
+    try state.addBudget(BudgetPlan(categoryID: category.id, cadence: .month, plannedMinorUnits: 2_000))
+    try store.save(state, in: original.id)
+    try store.refreshLocalView()
+    let restored = try store.load(spaceID: original.id)
+    #expect(restored == state)
+    #expect(!(try store.load(spaceID: other.id)).categories.contains(where: { $0.id == category.id }))
+    #if canImport(CryptoKit) && canImport(CommonCrypto) && canImport(Security)
+    let archive = try BackupArchive.encode(name: "Original", ledger: restored, password: "test")
+    #expect(try BackupArchive.preflight(archive, password: "test").ledger == state)
     #endif
 }
 #endif

@@ -48,6 +48,7 @@ public enum BackupLedgerValidator {
         }
 
         let accounts = Dictionary(uniqueKeysWithValues: ledger.accounts.map { ($0.id, $0.currencyCode) })
+        let deletedAccounts = Set(ledger.accounts.filter(\.isDeleted).map(\.id))
         let categories = Dictionary(uniqueKeysWithValues: ledger.categories.map { ($0.id, $0.kind) })
         var movements: [UUID: Int64] = [:]
         var income: Int64 = 0
@@ -56,6 +57,10 @@ public enum BackupLedgerValidator {
             let amount = entry.amount.minorUnits
             guard amount > 0, accounts[entry.accountID] == entry.amount.currencyCode,
                   dateRange.contains(entry.occurredAt) else { throw BackupValidationError.invalidLedger }
+            guard !deletedAccounts.contains(entry.accountID),
+                  entry.counterpartyAccountID.map({ !deletedAccounts.contains($0) }) ?? true else {
+                throw BackupValidationError.invalidLedger
+            }
             switch entry.kind {
             case .income, .expense:
                 let kind: CategoryKind = entry.kind == .income ? .income : .expense
@@ -78,7 +83,7 @@ public enum BackupLedgerValidator {
         // Budget progress scales spending by 1,000. Overview sums balances in account order.
         guard ledger.budgets.isEmpty || expenses <= Int64.max / 1_000 else { throw BackupValidationError.invalidLedger }
         var totalBalance: Int64 = 0
-        for account in ledger.accounts {
+        for account in ledger.accounts where !account.isDeleted {
             let balance = try add(account.openingBalanceMinorUnits, movements[account.id, default: 0])
             totalBalance = try add(totalBalance, balance)
         }

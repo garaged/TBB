@@ -7,6 +7,12 @@ import CloudKit
 #endif
 import TBBFoundation
 
+#if DEBUG && os(iOS) && targetEnvironment(simulator)
+enum TBBUITestMode {
+    static let enabled = ProcessInfo.processInfo.environment["TBB_UI_TEST_MODE"] == "1"
+}
+#endif
+
 @MainActor
 final class LedgerViewModel: ObservableObject {
     @Published private(set) var state: LedgerState
@@ -18,12 +24,59 @@ final class LedgerViewModel: ObservableObject {
     private var store: CoreDataLedgerStore?
     private let budgetNotifications = BudgetNotificationCoordinator()
 
+    func watchSnapshot() -> WatchSnapshot? {
+        guard let activeSpace else { return nil }
+        let space = BudgetSpace(id: activeSpace.id, name: activeSpace.name, scope: activeSpace.scope, role: activeSpace.role)
+        return WatchSnapshot.make(space: space, state: state, now: .now)
+    }
+
+    func recordWatchCapture(_ capture: WatchCapture) -> WatchDeliveryResult {
+        guard let store else { return .retryLater }
+        do {
+            switch try store.recordWatchCapture(capture) {
+            case .accepted, .alreadyProcessed:
+                if activeSpace?.id == capture.spaceID {
+                    state = try store.load(spaceID: capture.spaceID)
+                    budgetNotifications.refresh(state: state)
+                }
+                return .committed
+            case .wrongSpace, .notWritable, .invalid, .identityConflict:
+                return .rejected
+            }
+        } catch LedgerPersistenceError.unknownBudgetSpace {
+            return .rejected
+        } catch {
+            return .retryLater
+        }
+    }
+
     init() {
         do {
+            #if DEBUG && os(iOS) && targetEnvironment(simulator)
+            let persistentStore = try CoreDataLedgerStore(inMemory: TBBUITestMode.enabled)
+            #else
             let persistentStore = try CoreDataLedgerStore()
+            #endif
             store = persistentStore
             let active = try persistentStore.defaultBudgetSpace(baseCurrencyCode: "MXN")
-            state = try persistentStore.load(spaceID: active.id)
+            var initial = try persistentStore.load(spaceID: active.id)
+            #if DEBUG && os(iOS) && targetEnvironment(simulator)
+            if TBBUITestMode.enabled {
+                let wallet = try LedgerAccount(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!,
+                    name: "Test Wallet", kind: .cash, currencyCode: "MXN", openingBalanceMinorUnits: 10_000)
+                let spare = try LedgerAccount(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!,
+                    name: "Test Spare", kind: .checking, currencyCode: "MXN")
+                let food = LedgerCategory(id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!, name: "Test Food", kind: .expense)
+                try initial.addAccount(wallet); try initial.addAccount(spare); try initial.addCategory(food)
+                let transaction = LedgerTransaction(id: UUID(uuidString: "00000000-0000-0000-0000-000000000004")!, kind: .expense,
+                    amount: try Money(minorUnits: 1_250, currencyCode: "MXN"), accountID: wallet.id, categoryID: food.id,
+                    occurredAt: Date(timeIntervalSince1970: 1_704_067_200), note: "Test lunch")
+                initial = try LedgerState(baseCurrencyCode: initial.baseCurrencyCode, accounts: initial.accounts,
+                    categories: initial.categories, transactions: [transaction], budgets: initial.budgets)
+                try persistentStore.save(initial, in: active.id)
+            }
+            #endif
+            state = initial
             activeSpace = active
             spaces = try persistentStore.budgetSpaces(baseCurrencyCode: "MXN")
             seedCategoriesIfNeeded()
@@ -44,13 +97,43 @@ final class LedgerViewModel: ObservableObject {
         }
     }
 
+    func updateAccount(_ account: LedgerAccount, name: String, kind: AccountKind,
+                       openingBalanceMinorUnits: Int64, isArchived: Bool, isDeleted: Bool = false, recoveryToken: UUID? = nil) throws {
+        guard let store, let activeSpace else { throw LedgerPersistenceError.unknownBudgetSpace }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw CategoryCreationError.emptyName }
+        let changed = try LedgerAccount(id: account.id, name: trimmed, kind: kind, currencyCode: account.currencyCode,
+            openingBalanceMinorUnits: openingBalanceMinorUnits, isArchived: isArchived, isDeleted: isDeleted,
+            recoveryToken: recoveryToken ?? account.recoveryToken)
+        state = try store.updateAccount(changed, in: activeSpace.id)
+    }
+
+    func restoreRemovedAccount(_ account: LedgerAccount) {
+        do {
+            try updateAccount(account, name: account.name, kind: account.kind, openingBalanceMinorUnits: account.openingBalanceMinorUnits,
+                              isArchived: false, recoveryToken: UUID())
+        } catch {
+            errorMessage = String(localized: "TBB could not restore that account. Please try again.")
+        }
+    }
+
+    func addCategory(name: String, kind: CategoryKind) throws {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw CategoryCreationError.emptyName }
+        guard let store, let activeSpace else { throw LedgerPersistenceError.unknownBudgetSpace }
+        var updated = state
+        try updated.addCategory(.init(name: name, kind: kind))
+        try store.saveCategoryChange(updated, in: activeSpace.id)
+        state = updated
+    }
+
     func addBudget(categoryID: UUID, cadence: BudgetCadence, minorUnits: Int64, startsAt: Date) {
         do {
             try state.addBudget(.init(categoryID: categoryID, cadence: cadence, plannedMinorUnits: minorUnits, startsAt: startsAt))
             try persist()
             budgetNotifications.requestAuthorizationAndRefresh(state: state)
         } catch {
-            errorMessage = String(localized: "TBB could not add that budget. Choose an expense category with no existing budget for this cadence.")
+            errorMessage = String(localized: "TBB could not add that budget. Check the category and amount.")
         }
     }
 
@@ -60,7 +143,7 @@ final class LedgerViewModel: ObservableObject {
             try persist()
             budgetNotifications.refresh(state: state)
         } catch {
-            errorMessage = String(localized: "TBB could not update that budget. Choose an expense category with no existing budget for this cadence.")
+            errorMessage = String(localized: "TBB could not update that budget. Check the category and amount.")
         }
     }
 
@@ -113,13 +196,17 @@ final class LedgerViewModel: ObservableObject {
         }
     }
 
-    func delete(transactionID: UUID) {
+    @discardableResult
+    func delete(transactionID: UUID) -> Bool {
         do {
-            try state.deleteTransaction(id: transactionID)
-            try persist()
+            guard let store, let activeSpace else { throw LedgerPersistenceError.unknownBudgetSpace }
+            state = try store.deleteTransaction(id: transactionID, in: activeSpace.id)
             budgetNotifications.refresh(state: state)
+            errorMessage = nil
+            return true
         } catch {
             errorMessage = String(localized: "TBB could not delete that transaction.")
+            return false
         }
     }
 
@@ -349,4 +436,6 @@ final class LedgerViewModel: ObservableObject {
         }
     }
 }
+
+enum CategoryCreationError: Error { case emptyName }
 #endif
