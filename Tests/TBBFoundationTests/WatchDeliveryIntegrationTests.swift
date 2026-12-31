@@ -44,7 +44,7 @@ private final class DeliveryIntegrationFixture {
 
     func response(_ capture: WatchCapture, active: Bool = true, unlocked: Bool = true) throws -> WatchPhoneReply {
         let data = try JSONEncoder().encode(WatchPhoneRequest.capture(.init(capture: capture)))
-        let bytes = try #require(WatchPhoneRequestRouter.respond(to: data, active: active, unlocked: unlocked, available: true,
+        let response = WatchPhoneRequestRouter.respond(to: data, active: active, unlocked: unlocked, available: true,
             snapshot: { nil }, capture: { [phone = self.phone] item in
                 do {
                     switch try phone.recordWatchCapture(item) {
@@ -53,7 +53,8 @@ private final class DeliveryIntegrationFixture {
                     }
                 } catch LedgerPersistenceError.unknownBudgetSpace { return .rejected }
                 catch { return .retryLater }
-            }))
+            })
+        let bytes = try #require(response)
         return try JSONDecoder().decode(WatchPhoneReply.self, from: bytes)
     }
 
@@ -129,8 +130,9 @@ private final class DeliveryIntegrationFixture {
     #expect(try f.phone.load(spaceID: f.space.id).transactions.isEmpty)
     var accesses = 0
     let data = try JSONEncoder().encode(WatchPhoneRequest.snapshot)
-    let reply = try #require(WatchPhoneRequestRouter.respond(to: data, active: true, unlocked: false, available: true,
-        snapshot: { accesses += 1; return nil }, capture: { _ in accesses += 1; return .committed }))
+    let routed = WatchPhoneRequestRouter.respond(to: data, active: true, unlocked: false, available: true,
+        snapshot: { accesses += 1; return nil }, capture: { _ in accesses += 1; return .committed })
+    let reply = try #require(routed)
     #expect(try JSONDecoder().decode(WatchPhoneReply.self, from: reply) == .phoneLocked)
     #expect(accesses == 0)
 }

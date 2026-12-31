@@ -32,7 +32,8 @@ jobs:
         run: |
           xcodebuild -project TBB.xcodeproj -scheme TBB -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/tbb-release-derived" build CODE_SIGNING_ALLOWED=NO
           binary="$RUNNER_TEMP/tbb-release-derived/Build/Products/Release-iphonesimulator/TBB.app/TBB"
-          if strings "$binary" | grep -Fq 'TBB_UI_TEST_MODE'; then
+          strings "$binary" > "$RUNNER_TEMP/tbb-release-strings.txt"
+          if grep -Fq 'TBB_UI_TEST_MODE' "$RUNNER_TEMP/tbb-release-strings.txt"; then
             echo 'Simulator UI fixture unexpectedly included in Release' >&2
             exit 1
           fi
