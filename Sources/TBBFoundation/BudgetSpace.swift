@@ -215,7 +215,11 @@ public enum BudgetSpaceProjector {
             }) else { throw LedgerError.duplicateAccountName }
             if let index = accounts.firstIndex(where: { $0.id == account.id }) {
                 guard accounts[index].currencyCode == account.currencyCode else { throw LedgerError.accountCurrencyMismatch }
-                guard !accounts[index].isDeleted || account.isDeleted else { throw LedgerError.accountUnavailable }
+                if accounts[index].isDeleted && !account.isDeleted {
+                    guard let token = account.recoveryToken, token != accounts[index].recoveryToken else { throw LedgerError.accountUnavailable }
+                } else if let token = accounts[index].recoveryToken, account.recoveryToken != token {
+                    throw LedgerError.accountUnavailable
+                }
                 if account.isDeleted && transactions.contains(where: { $0.accountID == account.id || $0.counterpartyAccountID == account.id }) {
                     throw LedgerError.accountInUse
                 }
@@ -244,7 +248,7 @@ public enum BudgetSpaceProjector {
                 let account = accounts[index]
                 accounts[index] = try LedgerAccount(id: account.id, name: account.name, kind: account.kind,
                     currencyCode: account.currencyCode, openingBalanceMinorUnits: account.openingBalanceMinorUnits,
-                    isArchived: true)
+                    isArchived: true, recoveryToken: transaction.id)
             }
             try validate(transaction: transaction, accounts: accounts, categories: categories)
             if let index = transactions.firstIndex(where: { $0.id == transaction.id }) {

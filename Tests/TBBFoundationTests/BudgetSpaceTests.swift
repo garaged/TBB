@@ -19,10 +19,20 @@ import Testing
     #expect(try restored.state.balance(of: account.id).minorUnits == 700)
     #expect(restored.auditEntries.map(\.disposition) == [.applied, .applied, .ignoredDuplicate])
     #expect(try BackupLedgerValidator.validate(restored.state) == restored.state)
+    let staleAfterRecovery = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 3, originDeviceID: device, payload: .upsertAccount(account))
+    let stillArchived = BudgetSpaceProjector.rebuild(space: space, baseState: base, mutations: [removal, offline, staleAfterRecovery])
+    #expect(stillArchived.state.accounts.first?.isArchived == true)
+    #expect(stillArchived.auditEntries.last?.disposition == .rejectedInvalid)
     let laterRemoval = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 3, originDeviceID: device, payload: .upsertAccount(deleted))
     let rejected = BudgetSpaceProjector.rebuild(space: space, baseState: base, mutations: [offline, laterRemoval])
     #expect(rejected.state.transactions == [transaction])
     #expect(rejected.auditEntries.last?.disposition == .rejectedInvalid)
+    let stale = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 2, originDeviceID: device, payload: .upsertAccount(account))
+    let recovery = try LedgerAccount(id: account.id, name: account.name, kind: account.kind, currencyCode: account.currencyCode, openingBalanceMinorUnits: 1000, recoveryToken: UUID())
+    let explicitRecovery = BudgetSpaceMutation(spaceID: space.id, logicalTimestamp: 3, originDeviceID: device, payload: .upsertAccount(recovery))
+    let recovered = BudgetSpaceProjector.rebuild(space: space, baseState: base, mutations: [removal, stale, explicitRecovery])
+    #expect(recovered.auditEntries.map(\.disposition) == [.applied, .rejectedInvalid, .applied])
+    #expect(recovered.state.accounts == [recovery])
 }
 
 @Test func sharedProjectionIsIdempotentAndUsesDeterministicMutationOrder() throws {

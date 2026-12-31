@@ -1,6 +1,39 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "TBB could not restore that account. Please try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TBB no pudo restaurar esa cuenta. Inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "Restore an account before retrying a pending Watch transaction.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaura una cuenta antes de reintentar un movimiento pendiente del Watch."
+          }
+        }
+      }
+    },
+    "Restore removed accounts": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar cuentas eliminadas"
+          }
+        }
+      }
+    },
     "This opening balance is too large for the account or total.": {
       "extractionState": "manual",
       "localizations": {

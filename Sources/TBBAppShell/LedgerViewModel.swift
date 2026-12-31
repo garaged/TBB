@@ -71,13 +71,23 @@ final class LedgerViewModel: ObservableObject {
     }
 
     func updateAccount(_ account: LedgerAccount, name: String, kind: AccountKind,
-                       openingBalanceMinorUnits: Int64, isArchived: Bool, isDeleted: Bool = false) throws {
+                       openingBalanceMinorUnits: Int64, isArchived: Bool, isDeleted: Bool = false, recoveryToken: UUID? = nil) throws {
         guard let store, let activeSpace else { throw LedgerPersistenceError.unknownBudgetSpace }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw CategoryCreationError.emptyName }
         let changed = try LedgerAccount(id: account.id, name: trimmed, kind: kind, currencyCode: account.currencyCode,
-            openingBalanceMinorUnits: openingBalanceMinorUnits, isArchived: isArchived, isDeleted: isDeleted)
+            openingBalanceMinorUnits: openingBalanceMinorUnits, isArchived: isArchived, isDeleted: isDeleted,
+            recoveryToken: recoveryToken ?? account.recoveryToken)
         state = try store.updateAccount(changed, in: activeSpace.id)
+    }
+
+    func restoreRemovedAccount(_ account: LedgerAccount) {
+        do {
+            try updateAccount(account, name: account.name, kind: account.kind, openingBalanceMinorUnits: account.openingBalanceMinorUnits,
+                              isArchived: false, recoveryToken: UUID())
+        } catch {
+            errorMessage = String(localized: "TBB could not restore that account. Please try again.")
+        }
     }
 
     func addCategory(name: String, kind: CategoryKind) throws {

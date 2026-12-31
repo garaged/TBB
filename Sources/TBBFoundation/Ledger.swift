@@ -63,8 +63,9 @@ public struct LedgerAccount: Identifiable, Codable, Equatable, Sendable {
     public let openingBalanceMinorUnits: Int64
     public let isArchived: Bool
     public let isDeleted: Bool
+    public let recoveryToken: UUID?
 
-    public init(id: UUID = UUID(), name: String, kind: AccountKind, currencyCode: String, openingBalanceMinorUnits: Int64 = 0, isArchived: Bool = false, isDeleted: Bool = false) throws {
+    public init(id: UUID = UUID(), name: String, kind: AccountKind, currencyCode: String, openingBalanceMinorUnits: Int64 = 0, isArchived: Bool = false, isDeleted: Bool = false, recoveryToken: UUID? = nil) throws {
         self.id = id
         self.name = name
         self.kind = kind
@@ -72,9 +73,10 @@ public struct LedgerAccount: Identifiable, Codable, Equatable, Sendable {
         self.openingBalanceMinorUnits = openingBalanceMinorUnits
         self.isArchived = isArchived
         self.isDeleted = isDeleted
+        self.recoveryToken = recoveryToken
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, kind, currencyCode, openingBalanceMinorUnits, isArchived, isDeleted }
+    private enum CodingKeys: String, CodingKey { case id, name, kind, currencyCode, openingBalanceMinorUnits, isArchived, isDeleted, recoveryToken }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -82,7 +84,8 @@ public struct LedgerAccount: Identifiable, Codable, Equatable, Sendable {
                       kind: c.decode(AccountKind.self, forKey: .kind), currencyCode: c.decode(String.self, forKey: .currencyCode),
                       openingBalanceMinorUnits: c.decode(Int64.self, forKey: .openingBalanceMinorUnits),
                       isArchived: c.decodeIfPresent(Bool.self, forKey: .isArchived) ?? false,
-                      isDeleted: c.decodeIfPresent(Bool.self, forKey: .isDeleted) ?? false)
+                      isDeleted: c.decodeIfPresent(Bool.self, forKey: .isDeleted) ?? false,
+                      recoveryToken: c.decodeIfPresent(UUID.self, forKey: .recoveryToken))
     }
 }
 
@@ -169,7 +172,12 @@ public struct LedgerState: Codable, Equatable, Sendable {
     public mutating func updateAccount(_ account: LedgerAccount) throws {
         guard let index = accounts.firstIndex(where: { $0.id == account.id }) else { throw LedgerError.unknownAccount }
         let previous = accounts[index]
-        guard !previous.isDeleted, account.currencyCode == previous.currencyCode else { throw LedgerError.accountUnavailable }
+        guard account.currencyCode == previous.currencyCode else { throw LedgerError.accountUnavailable }
+        if previous.isDeleted && !account.isDeleted {
+            guard let token = account.recoveryToken, token != previous.recoveryToken else { throw LedgerError.accountUnavailable }
+        } else if let token = previous.recoveryToken, account.recoveryToken != token {
+            throw LedgerError.accountUnavailable
+        }
         guard !accounts.contains(where: { $0.id != account.id && $0.name.localizedCaseInsensitiveCompare(account.name) == .orderedSame }) else { throw LedgerError.duplicateAccountName }
         if account.isDeleted && transactions.contains(where: { $0.accountID == account.id || $0.counterpartyAccountID == account.id }) {
             throw LedgerError.accountInUse
@@ -184,25 +192,31 @@ public struct LedgerState: Codable, Equatable, Sendable {
 
     /// Match the display's accumulation order without allowing integer overflow.
     public func validateAccountTotals() throws {
+        let visibleIDs = Set(accounts.filter { !$0.isDeleted }.map(\.id))
+        var movements: [UUID: Int64] = [:]
+        func apply(_ id: UUID, _ amount: Int64, subtract: Bool) throws {
+            guard visibleIDs.contains(id) else { return }
+            let previous = movements[id, default: 0]
+            let result = subtract ? previous.subtractingReportingOverflow(amount) : previous.addingReportingOverflow(amount)
+            guard !result.overflow else { throw LedgerError.amountOverflow }
+            movements[id] = result.partialValue
+        }
+        for transaction in transactions {
+            switch transaction.kind {
+            case .expense:
+                try apply(transaction.accountID, transaction.amount.minorUnits, subtract: true)
+            case .income:
+                try apply(transaction.accountID, transaction.amount.minorUnits, subtract: false)
+            case .transfer:
+                try apply(transaction.accountID, transaction.amount.minorUnits, subtract: true)
+                if let destination = transaction.counterpartyAccountID {
+                    try apply(destination, transaction.amount.minorUnits, subtract: false)
+                }
+            }
+        }
         var total: Int64 = 0
         for account in accounts where !account.isDeleted {
-            var movements: Int64 = 0
-            for transaction in transactions {
-                let amount = transaction.amount.minorUnits
-                let result: (partialValue: Int64, overflow: Bool)
-                switch transaction.kind {
-                case .expense where transaction.accountID == account.id,
-                     .transfer where transaction.accountID == account.id:
-                    result = movements.subtractingReportingOverflow(amount)
-                case .income where transaction.accountID == account.id,
-                     .transfer where transaction.counterpartyAccountID == account.id:
-                    result = movements.addingReportingOverflow(amount)
-                default: continue
-                }
-                guard !result.overflow else { throw LedgerError.amountOverflow }
-                movements = result.partialValue
-            }
-            let balance = account.openingBalanceMinorUnits.addingReportingOverflow(movements)
+            let balance = account.openingBalanceMinorUnits.addingReportingOverflow(movements[account.id, default: 0])
             guard !balance.overflow else { throw LedgerError.amountOverflow }
             let sum = total.addingReportingOverflow(balance.partialValue)
             guard !sum.overflow else { throw LedgerError.amountOverflow }

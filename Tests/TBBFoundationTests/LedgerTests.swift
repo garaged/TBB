@@ -64,6 +64,13 @@ import Testing
     #expect(try JSONDecoder().decode(LedgerState.self, from: JSONEncoder().encode(state)) == state)
     #expect(try BackupLedgerValidator.validate(state) == state)
     #expect(throws: LedgerError.accountUnavailable) { try state.updateAccount(decoded) }
+    let recovery = UUID()
+    let restored = try LedgerAccount(id: decoded.id, name: decoded.name, kind: decoded.kind, currencyCode: decoded.currencyCode, recoveryToken: recovery)
+    try state.updateAccount(restored)
+    #expect(state.activeAccounts == [restored])
+    let deletedAgain = try LedgerAccount(id: decoded.id, name: decoded.name, kind: decoded.kind, currencyCode: decoded.currencyCode, isDeleted: true, recoveryToken: recovery)
+    try state.updateAccount(deletedAgain)
+    #expect(throws: LedgerError.accountUnavailable) { try state.updateAccount(restored) }
 }
 
 @Test func ledgerUsesExactMinorUnitsAndCalculatesBalances() throws {

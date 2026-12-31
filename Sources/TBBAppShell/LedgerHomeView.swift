@@ -56,6 +56,21 @@ struct LedgerHomeView: View {
                 }
             }
 
+            if model.state.accounts.contains(where: { $0.isDeleted }) {
+                Section {
+                    NavigationLink("Restore removed accounts") {
+                        List {
+                            Text("Restore an account before retrying a pending Watch transaction.").font(.footnote)
+                            ForEach(model.state.accounts.filter { $0.isDeleted }) { account in
+                                Button { model.restoreRemovedAccount(account) } label: {
+                                    Label(account.name, systemImage: "arrow.uturn.backward.circle")
+                                }
+                            }
+                        }.navigationTitle("Restore removed accounts")
+                    }
+                }
+            }
+
             Section("Recent activity") {
                 if model.state.transactions.isEmpty {
                     Text("Record your first expense, income, or transfer.").foregroundStyle(.secondary)

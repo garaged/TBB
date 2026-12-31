@@ -11,6 +11,12 @@ import Testing
         #expect(WatchSnapshot.make(space: space, state: copy, now: .now).accounts.isEmpty)
         #expect(WatchCaptureValidator.evaluate(capture, in: space, state: copy, canWrite: true, processedCaptureIDs: []) == .invalid)
         #expect(WatchCaptureValidator.evaluate(capture, in: space, state: copy, canWrite: true, processedCaptureIDs: [capture.id]) == .alreadyProcessed)
+        let restored = try LedgerAccount(id: account.id, name: account.name, kind: account.kind, currencyCode: account.currencyCode, recoveryToken: deleted ? UUID() : nil)
+        try copy.updateAccount(restored)
+        guard case .accepted = WatchCaptureValidator.evaluate(capture, in: space, state: copy, canWrite: true, processedCaptureIDs: []) else {
+            Issue.record("The original pending capture could not be retried after account recovery")
+            return
+        }
     }
 }
 

@@ -7,7 +7,7 @@
 3. In **Budgets**, add expense categories and recurring plans. Plans count their category's expenses; unused or overspent amounts carry forward. Multiple plans can track the same category with different limits.
 4. Use **Dashboard** to explore activity by period. The eye hides amounts on this device.
 
-Tap an account in Overview to change its name, type or opening balance. Archive an account to keep its balance and history while removing it from new transaction choices. Accounts with transaction history cannot be deleted; an unused account can be deleted after confirmation. Deleted account records and names are retained for synchronization safety. Tap an activity to edit or delete it.
+Tap an account in Overview to change its name, type or opening balance. Archive an account to keep its balance and history while removing it from new transaction choices. Accounts with transaction history cannot be deleted; an unused account can be deleted after confirmation. Deleted account records and names are retained for synchronization safety. Use **Restore removed accounts** if a pending Watch capture needs its account again. Tap an activity to edit or delete it.
 
 Update every household device before using account archive or deletion: older versions do not honor these statuses. A pending Watch capture aimed at an unavailable account needs attention rather than being sent to another account.
 
