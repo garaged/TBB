@@ -452,9 +452,7 @@ struct WatchCaptureView: View {
             if !snapshot.categories.contains(where: { $0.kind == (kind == .expense ? .expense : .income) }) {
                 Text("Add a matching category on iPhone first.").font(.caption)
             }
-            DisclosureGroup("Date and time") {
-                DatePicker("Date", selection: $occurredAt, displayedComponents: [.date, .hourAndMinute])
-            }
+            DatePicker("Date", selection: $occurredAt, displayedComponents: [.date, .hourAndMinute])
             Button("Save") {
                 if let account, let category, let value = parseMoney(amount, snapshot.currencyCode),
                    model.enqueue(kind: kind, amount: value, account: account, category: category, occurredAt: occurredAt) { dismiss() }
